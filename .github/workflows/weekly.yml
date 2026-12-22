@@ -1,0 +1,38 @@
+name: weekly
+on:
+  schedule:
+    - cron: "20 0 * * 1-4" # 월~목 09:20 KST, 한도 안에서 이어 받기
+  workflow_dispatch: {}
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: weekly, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: GenRank.com에서 받기
+        env: { GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}", PER_MIN: "25", BUDGET: "900" }
+        run: node src/fetch.mjs || echo "::warning::받지 못해 저장해 둔 자료로 빌드합니다"
+      - run: node --test && node src/build.mjs
+      - name: 자료 저장
+        run: |
+          git config user.name jimyeon-bot && git config user.email actions@github.com
+          git add data && (git diff --cached --quiet || (git commit -m "data: 측정값 갱신" && git push))
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: dist }
+  deploy: # 저장소를 공개하고 Pages를 켠 뒤 저장소 변수 DEPLOY=on 으로 켭니다
+    needs: run
+    if: ${{ vars.DEPLOY == 'on' }}
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: dist }
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: d
+        uses: actions/deploy-pages@v4

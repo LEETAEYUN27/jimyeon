@@ -1,0 +1,2 @@
+{ "name": "jimyeon", "private": true, "type": "module", "version": "0.1.0", "license": "MIT", "engines": { "node": ">=20" },
+  "scripts": { "fetch": "node src/fetch.mjs", "build": "node src/build.mjs", "serve": "node src/serve.mjs", "test": "node --test" } }
