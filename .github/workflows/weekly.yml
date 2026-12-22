@@ -2,7 +2,9 @@ name: weekly
 on:
   schedule:
     - cron: "20 0 * * 1-4" # 월~목 09:20 KST, 한도 안에서 이어 받기
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      budget: { description: "이번에 쓸 호출 수", default: "900" }
 permissions: { contents: write, pages: write, id-token: write }
 concurrency: { group: weekly, cancel-in-progress: false }
 jobs:
@@ -14,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: GenRank.com에서 받기
-        env: { GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}", PER_MIN: "25", BUDGET: "900" }
+        env: { GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}", PER_MIN: "25", BUDGET: "${{ inputs.budget || 900 }}" }
         run: node src/fetch.mjs || echo "::warning::받지 못해 저장해 둔 자료로 빌드합니다"
       - run: node --test && node src/build.mjs
       - name: 자료 저장
