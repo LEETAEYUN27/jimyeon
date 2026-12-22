@@ -10,8 +10,10 @@ export function sellerOf(input) {
     const id = u.searchParams.get('blogId') || (/\.naver$/i.test(seg[0] || '') ? '' : seg[0]);
     return id ? `blog.naver.com/${id.toLowerCase()}` : null;
   }
-  if (host === 'brunch.co.kr') return seg[0]?.startsWith('@') ? `brunch.co.kr/${seg[0].toLowerCase()}` : null;
+  if (['brunch.co.kr', 'velog.io', 'medium.com'].includes(host)) return seg[0]?.startsWith('@') ? `${host}/${seg[0].toLowerCase()}` : null;
   if (host.endsWith('.tistory.com')) return host.replace(/^m\./, '');
-  return host.replace(/^m\./, '');
+  return host.replace(/^(m|mobile|amp)\./, '');
 }
+const BLOG = /^(blog\.naver\.com|brunch\.co\.kr|velog\.io|medium\.com)\/|\.(tistory|blogspot|wordpress)\.com$/;
+export const isBlog = s => BLOG.test(s);
 export const fileOf = s => s.replace(/[^a-z0-9.@_-]/g, c => (c === '/' ? '~' : '_'));

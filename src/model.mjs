@@ -1,6 +1,14 @@
-import { sellerOf } from '../public/js/seller.js';
+import { isBlog, sellerOf } from '../public/js/seller.js';
 // 지면을 팔 수 있는 곳만 남깁니다. 쇼핑몰, 지도, 공공기관, 백과사전은 뺍니다.
 export const SELL = new Set(['media', 'portal', 'other', null, undefined]);
+// 다른 사람의 글을 옮겨 싣거나 검색 결과를 보여 주는 곳은 그 글의 주인이 아니어서 지면으로 세지 않습니다.
+const RELAY = /(^|\.)(genrank\.com|google\.[a-z.]+|daum\.net|nate\.com|naver\.com|msn\.com|yahoo\.com|youtube\.com|go\.kr|korea\.kr|visitseoul\.net)$/;
+const PRESS = /news|ilbo|times|press|journal|magazine|today|daily|economy|wikitree/;
+export function kindOf(s, k) {
+  if (isBlog(s)) return 'blog';
+  if (k === 'blog' || RELAY.test(s)) return null;
+  return k === 'media' || PRESS.test(s) ? 'media' : 'site';
+}
 
 export function slim(res) {
   const pages = [];
@@ -16,15 +24,16 @@ const prevWeek = w => new Date(Date.parse(w + 'T00:00:00Z') - 7 * 864e5).toISOSt
 export function assemble(weeks, ranks = {}) {
   const ws = Object.keys(weeks).sort(), last = ws.at(-1);
   if (!last) return null;
+  for (const wk of Object.values(weeks)) for (const c of Object.values(wk.cats)) c.pages = c.pages.flatMap(p => { const s = sellerOf(p.u), k = s && kindOf(s, p.k); return k ? [{ ...p, s, k }] : []; });
   const seen = {}; for (const w of ws) { seen[w] = {}; for (const [k, c] of Object.entries(weeks[w].cats)) seen[w][k] = new Set(c.pages.map(p => p.u)); }
   const run = (k, u) => { let n = 0; for (let w = last; seen[w]?.[k]?.has(u); w = prevWeek(w)) n++; return n; };
   const sellers = {}, cats = {};
   for (const [k, c] of Object.entries(weeks[last].cats)) {
-    const pages = c.pages.map(p => ({ ...p, c: k, w: run(k, p.u) })).sort((a, b) => b.w - a.w || b.n - a.n);
+    const pages = c.pages.map(p => ({ ...p, c: k, w: run(k, p.u), f: !!seen[prevWeek(last)]?.[k] })).sort((a, b) => b.w - a.w || b.n - a.n);
     cats[k] = { key: k, name: c.name, answers: c.answers, pages, buyers: ranks[k] || [] };
     for (const p of pages) { const s = sellers[p.s] ??= { id: p.s, k: p.k, pages: [] }; s.pages.push(p); }
   }
-  for (const s of Object.values(sellers)) { s.pages.sort((a, b) => b.w - a.w || b.n - a.n); s.n = s.pages.reduce((a, p) => a + p.n, 0); s.w = Math.max(...s.pages.map(p => p.w)); }
+  for (const s of Object.values(sellers)) { s.pages.sort((a, b) => b.w - a.w || b.n - a.n); s.n = s.pages.reduce((a, p) => a + p.n, 0); s.w = Math.max(...s.pages.map(p => p.w)); s.f = s.pages.every(p => p.f); }
   // 지난주 인용된 글 가운데 이번 주에도 남은 글
   const p = prevWeek(last); let was = 0, stay = 0;
   if (seen[p]) for (const [k, set] of Object.entries(seen[p])) { if (!seen[last][k]) continue; for (const u of set) { was++; if (seen[last][k].has(u)) stay++; } }

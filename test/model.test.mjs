@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { sellerOf, fileOf } from '../public/js/seller.js'; import { slim, assemble } from '../src/model.mjs';
+import { sellerOf, fileOf } from '../public/js/seller.js'; import { slim, assemble, kindOf } from '../src/model.mjs';
 test('지면 주인', () => {
   assert.equal(sellerOf('https://m.blog.naver.com/PostView.naver?blogId=Abc&logNo=1'), 'blog.naver.com/abc');
   assert.equal(sellerOf('blog.naver.com/abc/22'), 'blog.naver.com/abc'); assert.equal(sellerOf('blog.naver.com'), null);
@@ -13,4 +13,9 @@ test('연속 인용 주', () => {
   assert.deepEqual(a.cats.c.pages.map(p => [p.t, p.w]), [['x', 3], ['y', 1]]); assert.deepEqual([a.was, a.stay], [1, 1]); assert.equal(a.sellers['a.kr'].n, 4);
   assert.equal(assemble({ '2026-12-06': W(['x']), '2026-12-20': W(['x']) }).cats.c.pages[0].w, 1);
   assert.equal(slim(res(['x'], 'shopping')).pages.length, 0); assert.equal(assemble({}), null);
+});
+test('지면이 아닌 곳', () => {
+  for (const s of ['v.daum.net', 'n.news.naver.com', 'news.nate.com', 'genrank.com', 'seoul.go.kr']) assert.equal(kindOf(s, 'blog'), null);
+  assert.equal(kindOf('blog.naver.com/abc', 'blog'), 'blog'); assert.equal(kindOf('a.tistory.com', 'site'), 'blog'); assert.equal(kindOf('energy-news.co.kr', 'site'), 'media'); assert.equal(kindOf('coex.co.kr', 'site'), 'site');
+  assert.equal(sellerOf('https://velog.io/@Kim/post'), 'velog.io/@kim'); assert.equal(sellerOf('https://mobile.newsis.com/view/1'), 'newsis.com');
 });
