@@ -9,6 +9,7 @@ Node 20 이상, 설치할 패키지는 없습니다.
     node src/build.mjs && node src/serve.mjs # http://localhost:4173/jimyeon/
     SAMPLE=1 node src/build.mjs              # 키 없이 지어낸 자료로 화면만 보기
     node --test
+    node tools/demo.cjs                      # 시연 영상 찍기(playwright, ffmpeg)
 
 ## 쓴 GenRank.com API 경로 (v2, language=ko)
 | 경로 | 쓰는 곳 |

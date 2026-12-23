@@ -1,0 +1,33 @@
+// 시연 영상 찍기: node src/build.mjs, node src/serve.mjs 뒤에 node tools/demo.cjs (playwright, ffmpeg 필요)
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const { execFileSync } = require('node:child_process');
+const B = 'http://localhost:4173/jimyeon', OUT = process.env.OUT || 'demo.mp4', S = 'esquirekorea.co.kr';
+(async () => {
+  const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: '/tmp/demo', size: { width: 1280, height: 720 } }, ignoreHTTPSErrors: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  const p = await c.newPage(), t0 = Date.now(), wait = ms => p.waitForTimeout(ms);
+  const say = async (t, ms) => { await p.evaluate(t => { let e = document.getElementById('cap'); if (!e) { e = document.createElement('div'); e.id = 'cap'; e.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99;background:#111315;color:#fff;font:600 27px/1.45 "Gothic A1",sans-serif;padding:18px 70px;word-break:keep-all'; document.body.append(e); } e.textContent = t; }, t); await wait(ms); };
+  const to = async sel => { await p.evaluate(s => { const e = document.querySelector(s); scrollTo({ top: e.getBoundingClientRect().top + scrollY - 40, behavior: 'smooth' }); }, sel); await wait(1100); };
+  await p.goto(B + '/', { waitUntil: 'networkidle' }); await p.evaluate(() => document.fonts.ready); const cut = (Date.now() - t0) / 1000;
+  await say('AI는 답할 때 언론 기사와 블로그 글을 근거로 인용합니다. 글쓴이가 알아채기는 어렵습니다.', 5000);
+  await to('.fact'); await say('GenRank.com 자료로 세어 보니, 지난주 인용된 글의 35%만 이번 주에도 인용됐습니다.', 5500);
+  await to('.two'); await say('여러 주 버틴 글을 가진 매체와 블로그입니다. 광고로 내놓을 만한 지면입니다.', 5000);
+  await p.evaluate(() => scrollTo({ top: 0, behavior: 'smooth' })); await wait(900); await say('매체 주소를 넣어 봅니다. 블로그는 자기 블로그 주소를 넣으면 됩니다.', 1500);
+  await p.locator('#q').pressSequentially(S, { delay: 110 }); await wait(900); await p.click('form button'); await p.waitForURL('**/s/**'); await p.waitForSelector('.sheet');
+  await say('AI가 인용한 글이 전부 나옵니다. 인용 횟수와 몇 주째 버티는지도 함께 봅니다.', 5500);
+  const n = await p.locator('#slots li').count(), want = [];
+  for (let i = 0; i < Math.min(n, 40); i++) if ((await p.locator('#slots li').nth(i).textContent()).includes('SUV')) want.push(i);
+  await p.evaluate(w => { const x = [...document.querySelectorAll('#slots input')]; x.forEach((c, i) => { if (c.checked && !w.includes(i)) c.click(); }); }, want);
+  await p.evaluate(i => { const e = document.querySelectorAll('#slots li')[i]; scrollTo({ top: e.getBoundingClientRect().top + scrollY - 160, behavior: 'smooth' }); }, want[0]); await wait(1000);
+  await say('팔 지면을 고릅니다. 여기서는 국산 SUV 글을 골랐습니다.', 1200);
+  for (const i of want) { const x = p.locator('#slots li').nth(i).locator('input'); if (!(await x.isChecked())) await x.click(); await wait(800); } await wait(1500);
+  await to('#maker'); await say('보낼 브랜드 목록에는 같은 분야 AI 답에 나오지만 3위 안에는 못 든 곳이 들어 있습니다.', 3500);
+  await p.locator('.form select').nth(0).selectOption({ index: 1 }); await wait(1300); await p.locator('.form input').nth(0).pressSequentially('300000', { delay: 90 }); await wait(700); await p.locator('.form input').nth(1).pressSequentially('ad@example.com', { delay: 60 }); await wait(900);
+  await to('.sheet'); await say('제안서가 바로 만들어집니다. 화면은 예시이고, 실제 매체가 보낸 제안이 아닙니다.', 6000);
+  await to('.acts'); await p.click('.acts button >> nth=1'); await say('링크로 복사하거나 인쇄하거나 메일로 보냅니다.', 3000);
+  const u = await p.evaluate(() => navigator.clipboard.readText()); await p.goto(u); await p.waitForSelector('.sheet'); await say('받은 브랜드가 링크를 열면 이 화면이 보입니다. 광고 표시 조건도 적혀 있습니다.', 5500);
+  await p.goto(B + '/c/', { waitUntil: 'networkidle' }); await say('광고주는 반대로 분야를 골라, AI가 이미 읽는 글의 주인을 찾습니다.', 4500);
+  await p.goto(B + '/c/products-vehicles-suvs/', { waitUntil: 'networkidle' }); await say('분야마다 GenRank.com 쪽과 측정 주를 적었고, 매주 새로 받습니다.', 5000);
+  await say('인용 지면 장터. 출처: GenRank.com', 3500);
+  await c.close(); const f = await p.video().path(); await b.close();
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', String(cut), '-i', f, '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT]); console.log(OUT);
+})();

@@ -34,7 +34,7 @@ async function maker(file) {
   acts[1].onclick = async () => { try { await navigator.clipboard.writeText(url()); msg.textContent = '복사했습니다. 적은 이메일과 금액도 링크에 들어 있으니 보낼 곳에만 주세요.'; } catch { msg.replaceChildren('복사가 막혀 있습니다. 이 주소를 길게 눌러 복사하세요: ', h('a', { href: url(), textContent: '제안서' })); } };
   acts[2].onclick = () => { const o = cur(); location.href = `mailto:?subject=${encodeURIComponent(`[지면 제안] AI가 인용한 ${o.c || o.p[0].cn} 글`)}&body=${encodeURIComponent(`안녕하세요. ${o.s}입니다.\n\nAI 답이 근거로 인용한 저희 글 ${o.p.length}편의 광고 지면을 제안드립니다.\n\n${url()}`)}`; };
   boxes.forEach(b => b.addEventListener('change', () => { buyers(); draw(); })); [buyer, type, term, price, mail].forEach(e => e.addEventListener('input', draw));
-  box.append(h('h2', { textContent: '제안서' }), h('div', { className: 'form' }, field('보낼 브랜드', buyer), field('상품', type), field('기간', term), field('금액(원)', price), field('문의 이메일', mail)), h('p', { className: 'src', textContent: '보낼 브랜드에는 같은 분야 AI 답에 나오지만 3위 안에는 들지 못한 곳을 넣었습니다.' }), out, h('div', { className: 'acts' }, ...acts), msg);
+  box.append(h('h2', { textContent: '제안서' }), h('div', { className: 'form' }, field('보낼 브랜드', buyer), field('상품', type), field('기간', term), field('금액(원)', price), field('문의 이메일', mail)), h('p', { className: 'src', textContent: '보낼 브랜드에는 같은 분야 AI 답에 나오지만 3위 안에는 들지 못한 곳을 넣었습니다. 인물이나 작품처럼 광고주가 될 수 없는 분야에는 목록이 없습니다.' }), out, h('div', { className: 'acts' }, ...acts), msg);
   buyers(); draw();
 }
 const main = $('main[data-seller]'), view = $('#view');

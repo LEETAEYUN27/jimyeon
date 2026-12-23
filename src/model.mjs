@@ -10,6 +10,10 @@ export function kindOf(s, k) {
   return k === 'media' || PRESS.test(s) ? 'media' : 'site';
 }
 
+// 인물, 작품, 도시처럼 광고를 살 수 없는 이름은 제안서의 받는 브랜드에서 뺍니다. 병원 광고는 심의가 따로 있어 뺍니다.
+const BRANDS = /^(products|services|software)-|^places-(golf|workspaces|cafes|study|accommodations|dining|campsites|entertainment)/;
+export const hasBuyers = k => BRANDS.test(k);
+
 export function slim(res) {
   const pages = [];
   for (const d of res.domains || []) {
@@ -30,12 +34,13 @@ export function assemble(weeks, ranks = {}) {
   const sellers = {}, cats = {};
   for (const [k, c] of Object.entries(weeks[last].cats)) {
     const pages = c.pages.map(p => ({ ...p, c: k, w: run(k, p.u), f: !!seen[prevWeek(last)]?.[k] })).sort((a, b) => b.w - a.w || b.n - a.n);
-    cats[k] = { key: k, name: c.name, answers: c.answers, pages, buyers: ranks[k] || [] };
+    cats[k] = { key: k, name: c.name, answers: c.answers, pages, buyers: hasBuyers(k) ? ranks[k] || [] : [] };
     for (const p of pages) { const s = sellers[p.s] ??= { id: p.s, k: p.k, pages: [] }; s.pages.push(p); }
   }
-  for (const s of Object.values(sellers)) { s.pages.sort((a, b) => b.w - a.w || b.n - a.n); s.n = s.pages.reduce((a, p) => a + p.n, 0); s.w = Math.max(...s.pages.map(p => p.w)); s.f = s.pages.every(p => p.f); }
+  for (const s of Object.values(sellers)) { s.pages.sort((a, b) => b.w - a.w || b.n - a.n); s.n = s.pages.reduce((a, p) => a + p.n, 0); s.w = Math.max(...s.pages.map(p => p.w)); s.f = s.pages.every(p => p.f); s.l = s.pages.filter(p => p.w > 1 && p.w === s.w).length; }
   // 지난주 인용된 글 가운데 이번 주에도 남은 글
-  const p = prevWeek(last); let was = 0, stay = 0;
-  if (seen[p]) for (const [k, set] of Object.entries(seen[p])) { if (!seen[last][k]) continue; for (const u of set) { was++; if (seen[last][k].has(u)) stay++; } }
-  return { week: last, weeks: ws, sellers, cats, was, stay };
+  const p = prevWeek(last), was = new Set(), now = new Set(); let stay = 0;
+  if (seen[p]) for (const [k, set] of Object.entries(seen[p])) { if (!seen[last][k]) continue; set.forEach(u => was.add(u)); seen[last][k].forEach(u => now.add(u)); }
+  for (const u of was) if (now.has(u)) stay++;
+  return { week: last, weeks: ws, sellers, cats, was: was.size, stay };
 }

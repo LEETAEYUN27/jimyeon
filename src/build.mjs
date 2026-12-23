@@ -23,19 +23,20 @@ ${body}
 }
 const link = s => `${BASE}/s/${encodeURIComponent(fileOf(s))}/`;
 const weeksMark = (n, known) => n < 2 && !known ? '' : `<span class="wk" aria-label="${n}주 연속 인용">${Array.from({ length: Math.min(D.weeks.length, 8) }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}<b>${n > 1 ? `${n}주째` : '이번 주 처음'}</b></span>`;
-const titleOf = p => p.t || `제목을 받지 못한 글 (${decodeURI(new URL(p.u).pathname).slice(-40)})`;
+const named = p => p.t && !/^[\w.-]+\.[a-z]{2,}$/i.test(p.t);
+const titleOf = p => named(p) ? p.t : `제목을 받지 못한 글 (${decodeURI(new URL(p.u).pathname).slice(-40)})`;
 const row = (p, cat) => `<li><div><a class="t" href="${esc(p.u)}" rel="nofollow noopener">${esc(titleOf(p))}</a><span>${cat ? `<a href="${BASE}/c/${encodeURIComponent(p.c)}/">${esc(D.cats[p.c].name)}</a>` : `<a href="${link(p.s)}">${esc(p.s)}</a> ${KIND[p.k]}`}</span></div><div class="nums"><b>${p.n}회</b>${weeksMark(p.w, p.f)}</div></li>`;
 
 await rm('dist', { recursive: true, force: true }); await mkdir('dist/d', { recursive: true }); await cp('public', 'dist', { recursive: true }); await writeFile('dist/.nojekyll', '');
 const none = `<p class="empty">아직 받아 둔 측정값이 없습니다. <a href="${GR}/sources">GenRank.com의 출처 목록</a>에서 이번 주 인용을 먼저 볼 수 있습니다.</p>`;
 const all = D ? Object.values(D.sellers) : [], cats = D ? Object.values(D.cats).filter(c => c.pages.some(p => p.k !== 'site')) : [];
-const top = all.filter(s => s.k === 'media').sort((a, b) => b.w - a.w || b.n - a.n).slice(0, 10), blogs = all.filter(s => s.k === 'blog').sort((a, b) => b.w - a.w || b.n - a.n).slice(0, 10);
+const top = all.filter(s => s.k === 'media').sort((a, b) => b.w - a.w || b.l - a.l || b.n - a.n).slice(0, 10), blogs = all.filter(s => s.k === 'blog').sort((a, b) => b.w - a.w || b.l - a.l || b.n - a.n).slice(0, 10);
 const rate = D?.was ? Math.round(D.stay / D.was * 100) : null;
 const long = all.some(s => s.w > 1) ? '오래' : '많이';
-const board = (h, list) => `<section><h2>${h}</h2><ol class="board">${list.map(s => `<li><a href="${link(s.id)}">${esc(s.id)}</a><span>글 ${s.pages.length}편, ${s.n}회 인용</span>${weeksMark(s.w, s.f)}</li>`).join('')}</ol></section>`;
+const board = (h, list) => `<section><h2>${h}</h2><ol class="board">${list.map(s => `<li><a href="${link(s.id)}">${esc(s.id)}</a><span>${s.l ? `${s.w}주 버틴 글 ${s.l}편` : `글 ${s.pages.length}편, ${s.n}회 인용`}</span><p>${esc(titleOf(s.pages.find(named) || s.pages[0]))}</p></li>`).join('')}</ol></section>`;
 await page('/', { title: `${NAME} - AI가 인용한 내 글을 광고 지면으로`, desc: '언론사와 블로그 주소를 넣으면 AI 답이 근거로 적은 글을 찾아 줍니다. 그 자리를 광고 상품으로 묶어 브랜드에 보낼 제안서를 만듭니다.', js: 'find.js',
   body: `<main><section class="hero"><h1>AI가 인용한 내 글,<br>광고 지면으로 팝니다</h1><form id="find"><label for="q">언론사나 블로그 주소</label><div><input id="q" name="q" placeholder="blog.naver.com/내아이디" autocapitalize="off" autocomplete="url" spellcheck="false" required><button>인용된 글 찾기</button></div><p id="msg" role="status">찾은 글을 골라 광고주에게 보낼 제안서까지 만듭니다.</p></form></section>
-${D ? `${rate != null ? `<section class="fact"><p><b>${rate}%</b> 지난주 AI가 인용한 글 ${D.was.toLocaleString()}편 가운데 이번 주에도 인용된 비율입니다. 여러 주 버틴 글이 비싼 지면입니다.</p><p class="src">출처: <a href="${GR}/sources">GenRank.com</a>, ${day(D.week)} 측정. <a href="${BASE}/how/">세는 법</a></p></section>` : ''}<div class="two">${board(`${long} 인용된 언론`, top)}${board(`${long} 인용된 블로그`, blogs)}</div><p class="src">출처: <a href="${GR}/sources">GenRank.com</a>, ${day(D.week)} 측정</p>` : none}</main>` });
+${D ? `${rate != null ? `<section class="fact"><p><b>${rate}%</b> 지난주 AI가 인용한 글 ${D.was.toLocaleString()}편 가운데 이번 주에도 인용된 비율입니다. 나머지는 한 주 만에 빠졌습니다. 광고 지면은 여러 주 버틴 글부터 내놓으세요.</p><p class="src">출처: <a href="${GR}/sources">GenRank.com</a>, ${day(D.week)} 측정. <a href="${BASE}/how/">세는 법</a></p></section>` : ''}<div class="two">${board(`${long} 인용된 언론`, top)}${board(`${long} 인용된 블로그`, blogs)}</div><p class="src">출처: <a href="${GR}/sources">GenRank.com</a>, ${day(D.week)} 측정</p>` : none}</main>` });
 
 if (D) {
   for (const s of all) {
