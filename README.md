@@ -2,6 +2,17 @@
 
 언론사와 블로그 운영자가 자기 주소를 넣으면 AI 답이 근거로 인용한 글을 찾아 주고, 그 글의 광고 지면을 묶어 브랜드에 보낼 제안서를 만듭니다.
 
+- 사이트: https://leetaeyun27.github.io/jimyeon/
+- 시연 영상: https://leetaeyun27.github.io/jimyeon/demo/
+
+## 써 보는 순서
+1. 첫 화면에 `esquirekorea.co.kr`이나 자기 블로그 주소를 넣습니다.
+2. 인용된 글 가운데 팔 지면을 고릅니다. 인용 횟수와 몇 주째 인용됐는지가 옆에 나옵니다.
+3. 보낼 브랜드, 상품, 금액을 적으면 제안서가 채워집니다. 링크 복사, 인쇄, 메일로 보냅니다.
+
+## 코드 읽는 순서
+`src/fetch.mjs`(API 받기, 한도 관리) → `src/model.mjs`(지면 주인과 연속 주 계산) → `src/build.mjs`(정적 HTML) → `public/js/offer.js`(제안서). 시험은 `test/model.test.mjs`에 있습니다.
+
 ## 실행
 Node 20 이상, 설치할 패키지는 없습니다.
 
