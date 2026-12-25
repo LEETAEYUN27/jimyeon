@@ -19,3 +19,10 @@ test('지면이 아닌 곳', () => {
   assert.equal(kindOf('blog.naver.com/abc', 'blog'), 'blog'); assert.equal(kindOf('a.tistory.com', 'site'), 'blog'); assert.equal(kindOf('energy-news.co.kr', 'site'), 'media'); assert.equal(kindOf('coex.co.kr', 'site'), 'site');
   assert.equal(sellerOf('https://velog.io/@Kim/post'), 'velog.io/@kim'); assert.equal(sellerOf('https://mobile.newsis.com/view/1'), 'newsis.com');
 });
+test('다음 주에도 남은 비율', () => {
+  const W = o => ({ cats: { c: slim(res(o)) } }), old = Array.from({ length: 40 }, (_, i) => `old${i}`), once = Array.from({ length: 40 }, (_, i) => `new${i}`);
+  const a = assemble({ '2026-12-06': W(old), '2026-12-13': W([...old, ...once]), '2026-12-20': W([...old.slice(0, 30), ...once.slice(0, 10), 'z']) });
+  assert.deepEqual([a.cell.w1.rate, a.cell.w2.rate], [25, 75]); assert.equal(a.odds({ w: 2, n: 2, f: true }).rate, 75);
+  assert.equal(a.sellers['a.kr'].gone.length, 40); assert.equal(a.sellers['a.kr'].fresh, 1);
+  assert.equal(assemble({ '2026-12-13': W(['x']), '2026-12-20': W(['x']) }).odds({ w: 2, n: 2, f: true }), null);
+});

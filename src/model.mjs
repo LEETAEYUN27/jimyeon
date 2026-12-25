@@ -30,7 +30,7 @@ export function assemble(weeks, ranks = {}) {
   if (!last) return null;
   for (const wk of Object.values(weeks)) for (const c of Object.values(wk.cats)) c.pages = c.pages.flatMap(p => { const s = sellerOf(p.u), k = s && kindOf(s, p.k); return k ? [{ ...p, s, k }] : []; });
   const seen = {}; for (const w of ws) { seen[w] = {}; for (const [k, c] of Object.entries(weeks[w].cats)) seen[w][k] = new Set(c.pages.map(p => p.u)); }
-  const run = (k, u) => { let n = 0; for (let w = last; seen[w]?.[k]?.has(u); w = prevWeek(w)) n++; return n; };
+  const run = (k, u, from = last) => { let n = 0; for (let w = from; seen[w]?.[k]?.has(u); w = prevWeek(w)) n++; return n; };
   const sellers = {}, cats = {};
   for (const [k, c] of Object.entries(weeks[last].cats)) {
     const pages = c.pages.map(p => ({ ...p, c: k, w: run(k, p.u), f: !!seen[prevWeek(last)]?.[k] })).sort((a, b) => b.w - a.w || b.n - a.n);
@@ -42,5 +42,19 @@ export function assemble(weeks, ranks = {}) {
   const p = prevWeek(last), was = new Set(), now = new Set(); let stay = 0;
   if (seen[p]) for (const [k, set] of Object.entries(seen[p])) { if (!seen[last][k]) continue; set.forEach(u => was.add(u)); seen[last][k].forEach(u => now.add(u)); }
   for (const u of was) if (now.has(u)) stay++;
-  return { week: last, weeks: ws, sellers, cats, was: was.size, stay };
+  // 지난주에 몇 주째였고 몇 번 인용됐느냐에 따라, 이번 주에도 인용된 비율이 얼마나 달랐는지
+  const cell = {}, add = (key, ok) => { const c = cell[key] ??= { was: 0, stay: 0 }; c.was++; if (ok) c.stay++; }, gone = {};
+  for (const [k, c] of Object.entries(weeks[p]?.cats || {})) {
+    if (!seen[last][k]) continue;
+    for (const g of c.pages) {
+      const ok = now.has(g.u), known = !!seen[prevWeek(p)]?.[k], n = Math.min(g.n, 3);
+      if (known) { const w = Math.min(run(k, g.u, p), 3); add(`w${w}`, ok); add(`w${w}n${n}`, ok); }
+      add(`n${n}`, ok);
+      if (!ok && !(gone[g.s] ??= []).some(x => x.u === g.u)) gone[g.s].push({ u: g.u, t: g.t, n: g.n, c: k });
+    }
+  }
+  for (const c of Object.values(cell)) c.rate = c.was < 30 ? null : Math.round(c.stay / c.was * 100); // 30편이 안 되면 비율을 말하지 않습니다
+  const odds = g => { const n = Math.min(g.n, 3), w = Math.min(g.w, 3), c = [g.f && cell[`w${w}n${n}`], cell[`n${n}`]].find(x => x && x.rate != null); return c ? { rate: c.rate, was: c.was } : null; };
+  for (const s of Object.values(sellers)) { s.gone = (gone[s.id] || []).sort((a, b) => b.n - a.n); s.fresh = new Set(s.pages.filter(g => g.f && !was.has(g.u)).map(g => g.u)).size; }
+  return { week: last, weeks: ws, sellers, cats, was: was.size, stay, cell, odds };
 }

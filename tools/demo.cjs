@@ -9,11 +9,11 @@ const B = 'http://localhost:4173/jimyeon', OUT = process.env.OUT || 'demo.mp4', 
   const to = async sel => { await p.evaluate(s => { const e = document.querySelector(s); scrollTo({ top: e.getBoundingClientRect().top + scrollY - 40, behavior: 'smooth' }); }, sel); await wait(1100); };
   await p.goto(B + '/', { waitUntil: 'networkidle' }); await p.evaluate(() => document.fonts.ready); const cut = (Date.now() - t0) / 1000;
   await say('AI는 답할 때 언론 기사와 블로그 글을 근거로 인용합니다. 글쓴이가 알아채기는 어렵습니다.', 5000);
-  await to('.fact'); await say('GenRank.com 자료로 세어 보니, 지난주 인용된 글의 35%만 이번 주에도 인용됐습니다.', 5500);
+  await to('.fact'); await say('GenRank.com 자료로 세어 보니, 처음 인용된 글은 다음 주에 24%만 남았고 3주 이상 버틴 글은 65%가 남았습니다.', 7000);
   await to('.two'); await say('여러 주 버틴 글을 가진 매체와 블로그입니다. 광고로 내놓을 만한 지면입니다.', 5000);
   await p.evaluate(() => scrollTo({ top: 0, behavior: 'smooth' })); await wait(900); await say('매체 주소를 넣어 봅니다. 블로그는 자기 블로그 주소를 넣으면 됩니다.', 1500);
   await p.locator('#q').pressSequentially(S, { delay: 110 }); await wait(900); await p.click('form button'); await p.waitForURL('**/s/**'); await p.waitForSelector('.sheet');
-  await say('AI가 인용한 글이 전부 나옵니다. 인용 횟수와 몇 주째 버티는지도 함께 봅니다.', 5500);
+  await say('AI가 인용한 글이 전부 나옵니다. 몇 주째 버티는지, 비슷한 글이 다음 주에도 얼마나 남았는지도 나옵니다.', 5500);
   const n = await p.locator('#slots li').count(), want = [];
   for (let i = 0; i < Math.min(n, 40); i++) if ((await p.locator('#slots li').nth(i).textContent()).includes('SUV')) want.push(i);
   await p.evaluate(w => { const x = [...document.querySelectorAll('#slots input')]; x.forEach((c, i) => { if (c.checked && !w.includes(i)) c.click(); }); }, want);
