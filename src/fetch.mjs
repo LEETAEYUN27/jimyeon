@@ -30,7 +30,8 @@ try {
   for (const [i, w] of targets.entries()) {
     const f = `data/weeks/${w}.json`, d = await json(f) || { week: w, cats: {} };
     try {
-      for (const c of leaves) { if (d.cats[c.key]) continue; const r = await get(`/categories/${c.key}/citations?language=ko&limit=50&urls=10&week=${w}`); d.cats[c.key] = r ? { ...slim(r), name: c.name_ko } : { name: c.name_ko, answers: 0, pages: [] }; }
+      for (const c of leaves) { if (d.cats[c.key]) continue; const r = await get(`/categories/${c.key}/citations?language=ko&limit=50&urls=10&week=${w}`); // 새로 생긴 분야는 지난 주를 달라고 해도 이번 주 자료가 옵니다. 그대로 두면 한 주도 안 빠진 글로 잘못 셉니다.
+        d.cats[c.key] = r && (!r.week_start || r.week_start === w) ? { ...slim(r), name: c.name_ko } : { name: c.name_ko, answers: 0, pages: [] }; }
     } finally { await writeFile(f, JSON.stringify(d)); console.log(`${w}: ${Object.keys(d.cats).length}/${leaves.length} 분야`); }
     if (i) continue;
     const rk = await json('data/ranks.json'), ranks = rk?.week === w ? rk : { week: w, cats: {} };

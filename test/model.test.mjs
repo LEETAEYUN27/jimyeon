@@ -26,3 +26,8 @@ test('다음 주에도 남은 비율', () => {
   assert.equal(a.sellers['a.kr'].gone.length, 40); assert.equal(a.sellers['a.kr'].fresh, 1);
   assert.equal(assemble({ '2026-12-13': W(['x']), '2026-12-20': W(['x']) }).odds({ w: 2, n: 2, f: true }), null);
 });
+test('지난 주 대신 온 이번 주 자료는 세지 않는다', () => {
+  const same = Array.from({ length: 12 }, (_, i) => `a${i}`), W = o => ({ cats: { c: slim(res(o)) } });
+  const a = assemble({ '2026-12-06': W(same), '2026-12-13': W(same), '2026-12-20': W(same) });
+  assert.equal(a.was, 0); assert.ok(a.cats.c.pages.every(p => p.w === 1 && !p.f));
+});

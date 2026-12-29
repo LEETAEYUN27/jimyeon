@@ -29,6 +29,9 @@ export function assemble(weeks, ranks = {}) {
   const ws = Object.keys(weeks).sort(), last = ws.at(-1);
   if (!last) return null;
   for (const wk of Object.values(weeks)) for (const c of Object.values(wk.cats)) c.pages = c.pages.flatMap(p => { const s = sellerOf(p.u), k = s && kindOf(s, p.k); return k ? [{ ...p, s, k }] : []; });
+  // 지난 주와 이번 주가 글자 하나 다르지 않은 분야는 그 주에 재지 않은 분야입니다(API가 이번 주 자료를 대신 줍니다). 지난 주 쪽을 뺍니다.
+  const sig = c => JSON.stringify(c.pages.map(p => [p.u, p.n])); for (let i = 0; i < ws.length - 1; i++) for (const [k, c] of Object.entries(weeks[ws[i]].cats)) { const x = weeks[ws[i + 1]].cats[k]; if (c.pages.length > 9 && x && sig(c) === sig(x)) c.same = true; }
+  for (const w of ws) for (const [k, c] of Object.entries(weeks[w].cats)) if (c.same || (w !== last && !c.pages.length && !c.answers)) delete weeks[w].cats[k];
   const seen = {}; for (const w of ws) { seen[w] = {}; for (const [k, c] of Object.entries(weeks[w].cats)) seen[w][k] = new Set(c.pages.map(p => p.u)); }
   const run = (k, u, from = last) => { let n = 0; for (let w = from; seen[w]?.[k]?.has(u); w = prevWeek(w)) n++; return n; };
   const sellers = {}, cats = {};
