@@ -1,7 +1,7 @@
 // 시연 영상 찍기: node src/build.mjs, node src/serve.mjs 뒤에 node tools/demo.cjs (playwright, ffmpeg 필요)
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), cup = require('./cup.cjs');
 const { execFileSync } = require('node:child_process');
-const B = 'http://localhost:4173/jimyeon', OUT = process.env.OUT || 'demo.mp4', S = 'esquirekorea.co.kr';
+const past = require('./past.cjs'); const B = 'http://localhost:4173/jimyeon', OUT = process.env.OUT || 'demo.mp4', S = 'esquirekorea.co.kr';
 (async () => {
   const b = await chromium.launch(), c0 = await b.newContext(), pic = await cup(c0, '/tmp/cup.png'); await c0.close();
   const c = await b.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: '/tmp/demo', size: { width: 1280, height: 720 } }, ignoreHTTPSErrors: true, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -23,6 +23,10 @@ const B = 'http://localhost:4173/jimyeon', OUT = process.env.OUT || 'demo.mp4', 
   await p.locator('#maker .acts button').first().click(); await say('지면을 링크로 복사합니다. 메일, 그림 파일, 인쇄로도 보냅니다.', 3200);
   const u = await p.evaluate(() => navigator.clipboard.readText()); await p.goto('about:blank'); await p.goto(u); await p.waitForSelector('.sheet'); await say('브랜드 담당자가 링크를 열면, 자기 광고가 이미 앉아 있는 신문이 펼쳐집니다.', 3000); await to('.paper', 10); await wait(3000);
   await to('.sheet', 60); await say('조건과 광고 표시 약속도 함께 갑니다. 화면은 예시이고 실제 매체가 보낸 제안이 아닙니다.', 5000);
+  await p.goto(B + '/', { waitUntil: 'networkidle' }); await p.evaluate(o => localStorage.setItem('jimyeon-sent', JSON.stringify([o])), await past()); await p.goto('about:blank'); await p.goto(B + '/', { waitUntil: 'networkidle' });
+  await say('3주 전에 보낸 지면이라고 해 보겠습니다. 다시 오면 그 글들이 아직 인용되는지부터 나옵니다.', 4500);
+  await p.locator('#ledger button').first().click(); await say('이번 주 소식을 복사해 광고 기간 동안 브랜드에 보냅니다.', 3000);
+  await p.locator('#ledger a').first().click(); await p.waitForSelector('.trail'); await to('.after', 30); await say('보낸 링크에도 주마다 칸이 늘어납니다. 숫자는 그 주에 AI가 인용한 횟수입니다.', 5500);
   await p.goto(B + '/', { waitUntil: 'networkidle' }); await to('.fact', 20); await say('어떤 글이 다음 주에도 남는지도 세었습니다. 오래 버틴 글일수록 잘 남습니다.', 5500);
   await to('.issues', 200); await say('매주 새 호가 나오고, 지난 호도 펼쳐 볼 수 있습니다. 출처: GenRank.com', 4500);
   await c.close(); const f = await p.video().path(); await b.close();

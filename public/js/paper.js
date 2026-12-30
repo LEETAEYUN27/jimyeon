@@ -13,11 +13,23 @@ export function story(p, k, i = 0) {
 }
 
 function ad(o, edit) {
-  const n = Math.max(4, (o.b || '브랜드 이름').length), st = `style="--n:${n}"`, pic = o.pic ? `<img src="${esc(o.pic)}" alt="${esc(o.b)} 광고 사진">` : '';
+  const hint = o.hint || '브랜드 이름', n = Math.max(4, (o.b || hint).length), st = `style="--n:${n}"`, pic = o.pic ? `<img src="${esc(o.pic)}" alt="${esc(o.b)} 광고 사진">` : '';
   if (!edit) return `<div class="ad ${o.y} ${o.b ? 'on' : ''}" ${st}><span class="tag">광고</span>${pic}<p class="b">${esc(o.b || '빈 광고 자리')}</p>${o.l ? `<p class="l">${esc(o.l)}</p>` : ''}</div>`;
-  return `<div class="ad ${o.y} ${o.b ? 'on' : ''}" ${st}><span class="tag">${o.b ? '광고' : '빈 광고 자리'}</span>${pic}<input class="b" maxlength="16" value="${esc(o.b)}" placeholder="브랜드 이름" aria-label="광고할 브랜드 이름" autocomplete="off"><textarea class="l" rows="2" maxlength="44" placeholder="광고에 넣을 한 줄" aria-label="광고 문구">${esc(o.l)}</textarea><label class="ph"><span>${o.pic ? '사진 바꾸기' : '사진 넣기'}</span><input type="file" accept="image/*"></label></div>`;
+  return `<div class="ad ${o.y} ${o.b ? 'on' : ''}" ${st}><span class="tag">${o.b ? '광고' : '빈 광고 자리'}</span>${pic}<input class="b" maxlength="16" value="${esc(o.b)}" placeholder="${esc(hint)}" aria-label="광고할 브랜드 이름" autocomplete="off"><textarea class="l" rows="2" maxlength="44" placeholder="광고에 넣을 한 줄" aria-label="광고 문구">${esc(o.l)}</textarea><label class="ph"><span>${o.pic ? '사진 바꾸기' : '사진 넣기'}</span><input type="file" accept="image/*"></label></div>`;
 }
 const piece = (p, tag, own, k, i) => `<${tag}><a href="${esc(safe(p.u))}" rel="nofollow noopener">${esc(p.t)}</a></${tag}><p class="by">${own ? `${esc(p.s)}, ` : ''}<a href="${GR}/c/${encodeURIComponent(p.c)}">GenRank.com ${esc(p.cn)}</a></p><p class="st">${esc(story(p, k, i))}</p>`;
+
+// 지면이 나간 뒤의 주별 기록. rows: [{ t, u, h: [횟수 | 0 없음 | null 재지 않음] }]
+const md = w => `${+w.slice(5, 7)}.${+w.slice(8)}`;
+export function fate(rows) {
+  const on = rows.filter(r => r.h.at(-1) != null), live = on.filter(r => r.h.at(-1) > 0).length;
+  if (!on.length) return '이 글들의 분야는 이번 주에 재지 않았습니다.';
+  return live === on.length ? `지면의 글 ${on.length}편이 이번 주에도 모두 인용됐습니다.` : live ? `지면의 글 ${on.length}편 가운데 ${live}편이 이번 주에도 인용됐습니다.` : `지면의 글 ${on.length}편이 이번 주 자료에는 없습니다.`;
+}
+export function trail(rows, weeks, from) {
+  const cut = Math.max(0, weeks.length - 6), ws = weeks.slice(cut);
+  return `<table class="trail"><thead><tr><th scope="col">지면의 글</th>${ws.map(w => `<th scope="col"${w === from ? ' class="from"' : ''}>${md(w)}${w === from ? '<b>지면</b>' : ''}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row"><a href="${esc(safe(r.u))}" rel="nofollow noopener">${esc(r.t)}</a></th>${r.h.slice(cut).map((n, i) => `<td class="${n == null ? 'no' : n ? 'on' : 'off'}${from && ws[i] > from ? ' after' : ''}">${n == null ? '<span class="hid">재지 않음</span>' : n || '<span class="hid">자료에 없음</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
 
 // o: { s 이름, k 측정 주, p 글들, b 브랜드, l 문구, pic 사진, y 자리 }
 export function paper(o, edit = false) {

@@ -59,5 +59,8 @@ export function assemble(weeks, ranks = {}) {
   for (const c of Object.values(cell)) c.rate = c.was < 30 ? null : Math.round(c.stay / c.was * 100); // 30편이 안 되면 비율을 말하지 않습니다
   const odds = g => { const n = Math.min(g.n, 3), w = Math.min(g.w, 3), c = [g.f && cell[`w${w}n${n}`], cell[`n${n}`]].find(x => x && x.rate != null); return c ? { rate: c.rate, was: c.was } : null; };
   for (const s of Object.values(sellers)) { s.gone = (gone[s.id] || []).sort((a, b) => b.n - a.n); s.fresh = new Set(s.pages.filter(g => g.f && !was.has(g.u)).map(g => g.u)).size; }
-  return { week: last, weeks: ws, sellers, cats, was: was.size, stay, cell, odds };
+  // 글 하나의 주별 인용 횟수. 그 주에 재지 않은 분야는 null, 쟀지만 자료에 없으면 0
+  const past = {}; ws.forEach((w, i) => { for (const [k, c] of Object.entries(weeks[w].cats)) { const t = past[k] ??= { on: ws.map(() => false), u: {} }; t.on[i] = true; for (const g of c.pages) (t.u[g.u] ??= [])[i] = Math.max(t.u[g.u][i] || 0, g.n); } });
+  for (const t of Object.values(past)) for (const u of Object.keys(t.u)) t.u[u] = t.on.map((on, i) => (on ? t.u[u][i] || 0 : null));
+  return { past, week: last, weeks: ws, sellers, cats, was: was.size, stay, cell, odds };
 }

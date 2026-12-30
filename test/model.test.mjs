@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { sellerOf, fileOf } from '../public/js/seller.js'; import { slim, assemble, kindOf } from '../src/model.mjs';
+import { sellerOf, fileOf } from '../public/js/seller.js'; import { fate } from '../public/js/paper.js'; import { slim, assemble, kindOf } from '../src/model.mjs';
 test('지면 주인', () => {
   assert.equal(sellerOf('https://m.blog.naver.com/PostView.naver?blogId=Abc&logNo=1'), 'blog.naver.com/abc');
   assert.equal(sellerOf('blog.naver.com/abc/22'), 'blog.naver.com/abc'); assert.equal(sellerOf('blog.naver.com'), null);
@@ -13,6 +13,11 @@ test('연속 인용 주', () => {
   assert.deepEqual(a.cats.c.pages.map(p => [p.t, p.w]), [['x', 3], ['y', 1]]); assert.deepEqual([a.was, a.stay], [1, 1]); assert.equal(a.sellers['a.kr'].n, 4);
   assert.equal(assemble({ '2026-12-06': W(['x']), '2026-12-20': W(['x']) }).cats.c.pages[0].w, 1);
   assert.equal(slim(res(['x'], 'shopping')).pages.length, 0); assert.equal(assemble({}), null);
+});
+test('글마다 주별 기록', () => {
+  const W = o => ({ cats: { c: slim(res(o)) } }), a = assemble({ '2026-12-06': W(['x', 'y']), '2026-12-13': { cats: {} }, '2026-12-20': W(['x']) });
+  assert.deepEqual(a.past.c.u['https://a.kr/x'], [2, null, 2]); assert.deepEqual(a.past.c.u['https://a.kr/y'], [2, null, 0]);
+  assert.match(fate([{ h: [2, 2] }, { h: [2, 0] }]), /2편 가운데 1편/); assert.match(fate([{ h: [2, null] }]), /재지 않았/);
 });
 test('지면이 아닌 곳', () => {
   for (const s of ['v.daum.net', 'n.news.naver.com', 'news.nate.com', 'genrank.com', 'seoul.go.kr']) assert.equal(kindOf(s, 'blog'), null);

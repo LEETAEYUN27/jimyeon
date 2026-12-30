@@ -1,10 +1,9 @@
-import { paper, day, TYPES } from './paper.js';
+import { paper, day, trail, fate, TYPES } from './paper.js';
+import { dec, linkOf, note, follow, reminder } from './track.js';
 import { toDots, dotsUrl, draw } from './ink.js';
 const base = document.body.dataset.base, $ = (s, r = document) => r.querySelector(s);
 const h = (tag, p = {}, ...kids) => { const e = Object.assign(document.createElement(tag), p); e.append(...kids.filter(k => k != null && k !== '')); return e; };
 const won = n => Number(n).toLocaleString('ko-KR') + '원', GR = 'https://www.genrank.com/ko-kr';
-const enc = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const dec = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
 const eun = t => { const c = t.charCodeAt(t.length - 1) - 44032; return c >= 0 && c < 11172 ? t + (c % 28 ? '은' : '는') : `${t} 브랜드는`; };
 
 function letter(o) {
@@ -39,7 +38,7 @@ const seats = (list, d, title) => { const box = h('div', { className: 'seats' },
 const home = $('#front');
 if (home) {
   const o = JSON.parse($('#front-data').textContent), msg = h('p', { role: 'status', className: 'src' }), d = desk(home, o);
-  home.after(seats(o.buyers, d, `「${o.p[0].cn}」 AI 답에 나오지만 3위 안에는 못 든 곳을 눌러 앉혀 보세요.`), h('div', { className: 'acts' }, h('button', { type: 'button', textContent: '지면 그림으로 받기', onclick: () => saveImage(o, msg) })), msg);
+  home.after(seats(o.buyers, d, o.hint ? '눌러서 광고 자리에 앉혀 보세요.' : `「${o.p[0].cn}」 AI 답에 나오지만 3위 안에는 못 든 곳을 눌러 앉혀 보세요.`), h('div', { className: 'acts' }, h('button', { type: 'button', textContent: '지면 그림으로 받기', onclick: () => saveImage(o, msg) })), msg);
 }
 
 async function maker(file) {
@@ -52,14 +51,14 @@ async function maker(file) {
   const type = h('select', {}, ...Object.entries(TYPES).map(([v, t]) => h('option', { value: v, textContent: t }))), term = h('select', {}, ...[4, 8, 12].map(v => h('option', { value: v, textContent: `${v}주` })));
   const price = h('input', { inputMode: 'numeric', placeholder: '예: 300000' }), mail = h('input', { type: 'email', placeholder: '받을 이메일', autocomplete: 'email' }), field = (t, e) => h('label', {}, h('span', { textContent: t }), e);
   const out = h('div'), msg = h('p', { role: 'status' }), who = h('div');
-  const wire = big => { const { pic, i, ...x } = o; return `${location.origin}${base}/offer/#${enc({ ...x, i: big ? i : undefined, p: o.p.slice(0, 8) })}`; };
+  const kept = () => (note(o) ? [' 첫 화면의 장부에도 적어 뒀습니다. ', h('a', { href: reminder(o), download: '지면소식.ics', textContent: `${o.m}주 동안 화요일마다 소식 보낼 알림 받기` })] : []);
   const acts = ['지면 링크 복사', '메일로 보내기', '그림으로 받기', '인쇄·PDF'].map(t => h('button', { type: 'button', textContent: t }));
   const show = () => out.replaceChildren(letter(o)), dk = desk(page, o, show);
   const people = () => { const seen = new Map(); for (const p of o.p) for (const b of d.buyers[p.c] || []) if (!seen.has(b.name)) seen.set(b.name, { ...b, c: p.cn }); const l = [...seen.values()].slice(0, 14); who.replaceChildren(l.length ? seats(l, dk, '이 글의 분야에서 AI 답에 나오지만 3위 안에는 못 든 곳입니다. 누르면 광고 자리에 앉습니다.') : h('p', { className: 'src', textContent: '이 글들의 분야에는 광고주 후보 목록이 없습니다. 브랜드 이름을 광고 자리에 직접 적어 주세요.' })); };
   boxes.forEach(b => b.addEventListener('change', () => { const p = d.pages.filter((_, i) => boxes[i].checked); if (!p.length) { b.checked = true; msg.textContent = '글을 하나는 남겨 주세요.'; return; } o.p = p.slice(0, 12); dk.render(); people(); show(); }));
   type.oninput = () => { o.y = type.value; dk.render(); show(); }; term.oninput = () => { o.m = +term.value; show(); }; price.oninput = () => { o.v = +price.value.replace(/\D/g, '') || 0; show(); }; mail.oninput = () => { o.e = mail.value.trim(); show(); };
-  acts[0].onclick = async () => { try { await navigator.clipboard.writeText(wire(true)); msg.textContent = '복사했습니다. 적은 이메일과 금액, 사진도 링크에 들어 있으니 보낼 곳에만 주세요.'; } catch { msg.replaceChildren('복사가 막혀 있습니다. 이 주소를 길게 눌러 복사하세요: ', h('a', { href: wire(true), textContent: '지면 제안서' })); } };
-  acts[1].onclick = () => { if (o.i) msg.textContent = '메일 주소가 길어져 사진은 뺐습니다. 사진까지 보내려면 링크를 복사해 붙여 주세요.'; location.href = `mailto:?subject=${encodeURIComponent(`[지면 제안] ${o.b ? `${o.b} 광고를 앉혀 본 지면입니다` : `AI가 인용한 ${o.p[0].cn} 글`}`)}&body=${encodeURIComponent(`안녕하세요. ${o.s}입니다.\n\nAI 답이 근거로 인용한 저희 글 옆에 광고를 앉혀 본 지면을 보내 드립니다.\n\n${wire(false)}`)}`; };
+  acts[0].onclick = async () => { try { await navigator.clipboard.writeText(linkOf(o, true)); msg.replaceChildren('복사했습니다. 적은 이메일과 금액, 사진도 링크에 들어 있으니 보낼 곳에만 주세요.', ...kept()); } catch { msg.replaceChildren('복사가 막혀 있습니다. 이 주소를 길게 눌러 복사하세요: ', h('a', { href: linkOf(o, true), textContent: '지면 제안서' })); } };
+  acts[1].onclick = () => { msg.replaceChildren(o.i ? '메일 주소가 길어져 사진은 뺐습니다. 사진까지 보내려면 링크를 복사해 붙여 주세요.' : '', ...kept()); location.href = `mailto:?subject=${encodeURIComponent(`[지면 제안] ${o.b ? `${o.b} 광고를 앉혀 본 지면입니다` : `AI가 인용한 ${o.p[0].cn} 글`}`)}&body=${encodeURIComponent(`안녕하세요. ${o.s}입니다.\n\nAI 답이 근거로 인용한 저희 글 옆에 광고를 앉혀 본 지면을 보내 드립니다.\n\n${linkOf(o)}`)}`; };
   acts[2].onclick = () => saveImage(o, msg); acts[3].onclick = () => print();
   box.append(who, h('div', { className: 'form' }, field('광고 자리', type), field('기간', term), field('금액(원)', price), field('문의 이메일', mail)), h('div', { className: 'acts' }, ...acts), msg, out);
   people(); show();
@@ -70,5 +69,11 @@ if (view) {
   try {
     const o = dec(location.hash.slice(1)); if (!o.p?.length || !/^\d{4}-\d\d-\d\d$/.test(o.k)) throw 0; o.pic = dotsUrl(o.i); if (!TYPES[o.y]) o.y = 'banner'; const msg = h('p', { role: 'status' }), pg = h('div'); pg.innerHTML = paper(o);
     view.replaceChildren(h('h1', { className: 'small', textContent: o.b ? `${o.b} 광고를 이 지면에 앉혀 봤습니다` : '이 지면의 광고 자리가 비어 있습니다' }), h('p', { className: 'sum', textContent: `${o.s}에서 보낸 지면 제안입니다. 기사는 모두 이번 측정에서 AI가 답의 근거로 인용한 글입니다.` }), pg, letter(o), h('div', { className: 'acts' }, h('button', { type: 'button', textContent: '그림으로 받기', onclick: () => saveImage(o, msg) }), h('button', { type: 'button', textContent: '인쇄·PDF', onclick: () => print() })), msg);
+    const box = h('section', { className: 'after' }, h('h2', { textContent: '이 지면은 지금' }), h('p', { textContent: '주별 기록을 불러오는 중입니다.' })); view.querySelector('.sheet').after(box);
+    follow(o).then(t => {
+      const later = t.weeks.filter(w => w > o.k).length, tb = h('div'); tb.innerHTML = trail(t.rows, t.weeks, o.k);
+      box.replaceChildren(h('h2', { textContent: later ? `보낸 뒤 ${later}주, 이 지면은 지금` : '이 지면은 지금' }), h('p', { textContent: later ? fate(t.rows) : '이번 주 측정으로 짠 지면입니다. 다음 측정이 나오면 여기에 칸이 하나씩 늘어납니다. 이 링크를 그대로 다시 여세요.' }), tb, h('p', { className: 'src', textContent: `숫자는 그 주에 AI가 답의 근거로 적은 횟수, 빗금은 자료에 없던 주입니다. 출처: GenRank.com, ${day(t.weeks.at(-1))} 측정` }));
+      if (later) pg.after(box);
+    }).catch(() => box.replaceChildren(h('h2', { textContent: '이 지면은 지금' }), h('p', { textContent: '주별 기록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' })));
   } catch { view.replaceChildren(h('h1', { className: 'small', textContent: '지면을 열지 못했습니다' }), h('p', {}, '링크가 잘렸을 수 있습니다. 보낸 분께 다시 받거나 ', h('a', { href: `${base}/`, textContent: '직접 만들어 보세요' }), '.')); }
 }
