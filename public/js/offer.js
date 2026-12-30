@@ -1,6 +1,6 @@
 import { paper, day, trail, fate, TYPES } from './paper.js';
-import { dec, linkOf, note, follow, reminder } from './track.js';
-import { toDots, dotsUrl, draw } from './ink.js';
+import { open, linkOf, note, follow, reminder } from './track.js';
+import { toDots, dotsUrl, dither, draw, moving, play, fromVideo, pause, GAP } from './ink.js';
 const base = document.body.dataset.base, $ = (s, r = document) => r.querySelector(s);
 const h = (tag, p = {}, ...kids) => { const e = Object.assign(document.createElement(tag), p); e.append(...kids.filter(k => k != null && k !== '')); return e; };
 const won = n => Number(n).toLocaleString('ko-KR') + '원', GR = 'https://www.genrank.com/ko-kr';
@@ -17,9 +17,9 @@ function letter(o) {
 async function saveImage(o, msg) {
   msg.textContent = '지면을 그리고 있습니다.';
   try {
-    const f = new File([await draw(o)], `지면_${o.b || '빈자리'}.png`, { type: 'image/png' });
+    const mv = o.mv?.length === 6, f = new File([await (mv ? moving(o) : draw(o))], `지면_${o.b || '빈자리'}.${mv ? 'gif' : 'png'}`, { type: mv ? 'image/gif' : 'image/png' });
     if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); msg.textContent = ''; return; }
-    const u = URL.createObjectURL(f); h('a', { href: u, download: f.name }).click(); setTimeout(() => URL.revokeObjectURL(u), 9000); msg.textContent = '그림 파일로 저장했습니다.';
+    const u = URL.createObjectURL(f); h('a', { href: u, download: f.name }).click(); setTimeout(() => URL.revokeObjectURL(u), 9000); msg.textContent = mv ? '움직이는 그림(GIF)으로 저장했습니다.' : '그림 파일로 저장했습니다.';
   } catch (e) { msg.textContent = e.name === 'AbortError' ? '' : '그림을 만들지 못했습니다. 화면을 캡처해 주세요.'; }
 }
 // 지면에 광고를 앉히는 자리. 첫 화면과 매체 쪽이 함께 씁니다.
@@ -28,9 +28,22 @@ function desk(box, o, change = () => {}) {
     const a = $('.ad', box), b = $('input.b', a), l = $('textarea.l', a), f = $('input[type=file]', a), tag = $('.tag', a);
     const typed = () => { o.b = b.value.trim(); o.l = l.value.trim(); a.classList.toggle('on', !!o.b); a.style.setProperty('--n', Math.max(4, (b.value || b.placeholder).length)); tag.textContent = o.b ? '광고' : '빈 광고 자리'; change(); };
     b.oninput = () => { o.g = ''; typed(); }; l.oninput = typed;
-    f.onchange = async () => { if (!f.files[0]) return; try { o.i = await toDots(f.files[0]); o.pic = dotsUrl(o.i); render(); change(); } catch { $('.ph span', a).textContent = '열 수 없는 사진입니다. 다른 사진 넣기'; } };
+    f.onchange = async () => { if (!f.files[0]) return; try { const x = f.files[0]; o.mv = x.type.startsWith('video/') ? await fromVideo(x) : undefined; o.i = o.mv ? o.mv[0] : await toDots(x); o.pic = dotsUrl(o.i); render(); change(); } catch { $('.ph span', a).textContent = '열 수 없는 사진입니다. 다른 사진 넣기'; } };
+    const s = $('.shoot', a); if (!navigator.mediaDevices?.getUserMedia) s.remove(); else s.onclick = () => shoot(a, s);
   };
-  const render = () => { box.innerHTML = paper(o, true); wire(); };
+  // 카메라를 켜면 광고 자리가 그대로 망점 화면이 됩니다. 찍은 여섯 장면은 이 기기를 떠나지 않습니다.
+  const shoot = async (a, s) => {
+    let st; s.disabled = true; s.textContent = '카메라를 켜는 중';
+    try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 } } }); } catch { s.disabled = false; s.textContent = '카메라를 쓸 수 없습니다. 다시 누르기'; return; }
+    const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, srcObject: st }), tone = {}, take = []; let on = 0, live = true;
+    try {
+      await v.play(); let im = $('img', a); if (!im) { im = h('img', { alt: '카메라에 비친 모습' }); $('.tag', a).after(im); } a.classList.add('on', 'live');
+      s.disabled = false; s.textContent = '찍기'; s.onclick = () => { on = 1; s.disabled = true; s.textContent = '찍는 중'; }; s.focus({ preventScroll: true });
+      const end = Date.now() + 9e4; while (live && a.isConnected && take.length < 6 && Date.now() < end) { const d = dither(v, tone); im.src = dotsUrl(d); if (on) take.push(d); await pause(GAP); }
+    } finally { live = false; st.getTracks().forEach(t => t.stop()); }
+    if (!a.isConnected) return; if (take.length === 6) { o.mv = take; o.i = take[0]; o.pic = dotsUrl(o.i); } render(); change();
+  };
+  const render = () => { box.innerHTML = paper(o, true); wire(); play(box, o); };
   render(); return { render, seat: (name, slug, c) => { Object.assign(o, { b: name.slice(0, 16), g: slug || '', c }); render(); $('.ad', box).classList.add('drop'); change(); } };
 }
 const seats = (list, d, title) => { const box = h('div', { className: 'seats' }, h('p', { textContent: title })); list.forEach(b => box.append(h('button', { type: 'button', textContent: b.name, onclick: () => d.seat(b.name, b.slug, b.c) }))); return box; };
@@ -57,7 +70,7 @@ async function maker(file) {
   const people = () => { const seen = new Map(); for (const p of o.p) for (const b of d.buyers[p.c] || []) if (!seen.has(b.name)) seen.set(b.name, { ...b, c: p.cn }); const l = [...seen.values()].slice(0, 14); who.replaceChildren(l.length ? seats(l, dk, '이 글의 분야에서 AI 답에 나오지만 3위 안에는 못 든 곳입니다. 누르면 광고 자리에 앉습니다.') : h('p', { className: 'src', textContent: '이 글들의 분야에는 광고주 후보 목록이 없습니다. 브랜드 이름을 광고 자리에 직접 적어 주세요.' })); };
   boxes.forEach(b => b.addEventListener('change', () => { const p = d.pages.filter((_, i) => boxes[i].checked); if (!p.length) { b.checked = true; msg.textContent = '글을 하나는 남겨 주세요.'; return; } o.p = p.slice(0, 12); dk.render(); people(); show(); }));
   type.oninput = () => { o.y = type.value; dk.render(); show(); }; term.oninput = () => { o.m = +term.value; show(); }; price.oninput = () => { o.v = +price.value.replace(/\D/g, '') || 0; show(); }; mail.oninput = () => { o.e = mail.value.trim(); show(); };
-  acts[0].onclick = async () => { try { await navigator.clipboard.writeText(linkOf(o, true)); msg.replaceChildren('복사했습니다. 적은 이메일과 금액, 사진도 링크에 들어 있으니 보낼 곳에만 주세요.', ...kept()); } catch { msg.replaceChildren('복사가 막혀 있습니다. 이 주소를 길게 눌러 복사하세요: ', h('a', { href: linkOf(o, true), textContent: '지면 제안서' })); } };
+  acts[0].onclick = async () => { try { await navigator.clipboard.writeText(linkOf(o, true)); msg.replaceChildren('복사했습니다. 적은 이메일과 금액, 사진도 링크에 들어 있으니 보낼 곳에만 주세요.', o.mv ? ' 움직이는 사진이 든 링크는 길어서 메신저에서는 잘릴 수 있습니다. 그때는 「그림으로 받기」의 GIF를 보내세요.' : '', ...kept()); } catch { msg.replaceChildren('복사가 막혀 있습니다. 이 주소를 길게 눌러 복사하세요: ', h('a', { href: linkOf(o, true), textContent: '지면 제안서' })); } };
   acts[1].onclick = () => { msg.replaceChildren(o.i ? '메일 주소가 길어져 사진은 뺐습니다. 사진까지 보내려면 링크를 복사해 붙여 주세요.' : '', ...kept()); location.href = `mailto:?subject=${encodeURIComponent(`[지면 제안] ${o.b ? `${o.b} 광고를 앉혀 본 지면입니다` : `AI가 인용한 ${o.p[0].cn} 글`}`)}&body=${encodeURIComponent(`안녕하세요. ${o.s}입니다.\n\nAI 답이 근거로 인용한 저희 글 옆에 광고를 앉혀 본 지면을 보내 드립니다.\n\n${linkOf(o)}`)}`; };
   acts[2].onclick = () => saveImage(o, msg); acts[3].onclick = () => print();
   box.append(who, h('div', { className: 'form' }, field('광고 자리', type), field('기간', term), field('금액(원)', price), field('문의 이메일', mail)), h('div', { className: 'acts' }, ...acts), msg, out);
@@ -67,7 +80,7 @@ const main = $('main[data-seller]'), view = $('#view');
 if (main) maker(main.dataset.seller);
 if (view) {
   try {
-    const o = dec(location.hash.slice(1)); if (!o.p?.length || !/^\d{4}-\d\d-\d\d$/.test(o.k)) throw 0; o.pic = dotsUrl(o.i); if (!TYPES[o.y]) o.y = 'banner'; const msg = h('p', { role: 'status' }), pg = h('div'); pg.innerHTML = paper(o);
+    const o = open(location.hash.slice(1)); if (!o.p?.length || !/^\d{4}-\d\d-\d\d$/.test(o.k)) throw 0; o.pic = dotsUrl(o.i); if (!TYPES[o.y]) o.y = 'banner'; const msg = h('p', { role: 'status' }), pg = h('div'); pg.innerHTML = paper(o); play(pg, o);
     view.replaceChildren(h('h1', { className: 'small', textContent: o.b ? `${o.b} 광고를 이 지면에 앉혀 봤습니다` : '이 지면의 광고 자리가 비어 있습니다' }), h('p', { className: 'sum', textContent: `${o.s}에서 보낸 지면 제안입니다. 기사는 모두 이번 측정에서 AI가 답의 근거로 인용한 글입니다.` }), pg, letter(o), h('div', { className: 'acts' }, h('button', { type: 'button', textContent: '그림으로 받기', onclick: () => saveImage(o, msg) }), h('button', { type: 'button', textContent: '인쇄·PDF', onclick: () => print() })), msg);
     const box = h('section', { className: 'after' }, h('h2', { textContent: '이 지면은 지금' }), h('p', { textContent: '주별 기록을 불러오는 중입니다.' })); view.querySelector('.sheet').after(box);
     follow(o).then(t => {

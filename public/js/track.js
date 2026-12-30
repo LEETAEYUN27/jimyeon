@@ -2,13 +2,15 @@
 import { day, fate } from './paper.js';
 const base = document.body.dataset.base, KEY = 'jimyeon-sent';
 export const enc = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-export const dec = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
-export const linkOf = (o, photo) => { const { pic, i, ...x } = o; return `${location.origin}${base}/offer/#${enc({ ...x, i: photo ? i : undefined, p: o.p.slice(0, 8) })}`; };
+const dec = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+// 움직이는 사진은 여섯 장면을 링크 뒤에 ~로 이어 붙입니다
+export const linkOf = (o, photo) => { const { pic, i, mv, buyers, ...x } = o; return `${location.origin}${base}/offer/#${[enc({ ...x, i: photo && !mv ? i : undefined, p: o.p.slice(0, 8) }), ...(photo && mv ? mv : [])].join('~')}`; };
+export const open = hash => { const [j, ...mv] = hash.split('~'), o = dec(j); if (mv.length === 6) { o.mv = mv; o.i = mv[0]; } return o; };
 
 export const sent = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
 const put = l => { try { localStorage.setItem(KEY, JSON.stringify(l.slice(0, 12))); return true; } catch { return false; } };
 const same = (a, o) => a.s === o.s && a.b === o.b && a.k === o.k;
-export const note = o => { const { pic, i, ...x } = o; return put([{ ...x, p: o.p.slice(0, 8) }, ...sent().filter(a => !same(a, o))]); };
+export const note = o => { const { pic, i, mv, ...x } = o; return put([{ ...x, p: o.p.slice(0, 8) }, ...sent().filter(a => !same(a, o))]); };
 export const drop = o => put(sent().filter(a => !same(a, o)));
 
 // 글마다 주별 인용 횟수. null은 그 주에 재지 않은 분야, 0은 그 주 자료에 없는 글입니다.

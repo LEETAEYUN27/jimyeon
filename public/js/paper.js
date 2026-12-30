@@ -15,7 +15,7 @@ export function story(p, k, i = 0) {
 function ad(o, edit) {
   const hint = o.hint || '브랜드 이름', n = Math.max(4, (o.b || hint).length), st = `style="--n:${n}"`, pic = o.pic ? `<img src="${esc(o.pic)}" alt="${esc(o.b)} 광고 사진">` : '';
   if (!edit) return `<div class="ad ${o.y} ${o.b ? 'on' : ''}" ${st}><span class="tag">광고</span>${pic}<p class="b">${esc(o.b || '빈 광고 자리')}</p>${o.l ? `<p class="l">${esc(o.l)}</p>` : ''}</div>`;
-  return `<div class="ad ${o.y} ${o.b ? 'on' : ''}" ${st}><span class="tag">${o.b ? '광고' : '빈 광고 자리'}</span>${pic}<input class="b" maxlength="16" value="${esc(o.b)}" placeholder="${esc(hint)}" aria-label="광고할 브랜드 이름" autocomplete="off"><textarea class="l" rows="2" maxlength="44" placeholder="광고에 넣을 한 줄" aria-label="광고 문구">${esc(o.l)}</textarea><label class="ph"><span>${o.pic ? '사진 바꾸기' : '사진 넣기'}</span><input type="file" accept="image/*"></label></div>`;
+  return `<div class="ad ${o.y} ${o.b ? 'on' : ''}" ${st}><span class="tag">${o.b ? '광고' : '빈 광고 자리'}</span>${pic}<input class="b" maxlength="16" value="${esc(o.b)}" placeholder="${esc(hint)}" aria-label="광고할 브랜드 이름" autocomplete="off"><textarea class="l" rows="2" maxlength="44" placeholder="광고에 넣을 한 줄" aria-label="광고 문구">${esc(o.l)}</textarea><label class="ph"><span>${o.pic ? '사진 바꾸기' : '사진 넣기'}</span><input type="file" accept="image/*,video/*"></label><button type="button" class="shoot">카메라로 움직이게 찍기</button></div>`;
 }
 const piece = (p, tag, own, k, i) => `<${tag}><a href="${esc(safe(p.u))}" rel="nofollow noopener">${esc(p.t)}</a></${tag}><p class="by">${own ? `${esc(p.s)}, ` : ''}<a href="${GR}/c/${encodeURIComponent(p.c)}">GenRank.com ${esc(p.cn)}</a></p><p class="st">${esc(story(p, k, i))}</p>`;
 

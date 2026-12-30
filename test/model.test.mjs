@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { sellerOf, fileOf } from '../public/js/seller.js'; import { fate } from '../public/js/paper.js'; import { slim, assemble, kindOf } from '../src/model.mjs';
+import { sellerOf, fileOf } from '../public/js/seller.js'; import { lzw } from '../public/js/gif.js'; import { fate } from '../public/js/paper.js'; import { slim, assemble, kindOf } from '../src/model.mjs';
 test('지면 주인', () => {
   assert.equal(sellerOf('https://m.blog.naver.com/PostView.naver?blogId=Abc&logNo=1'), 'blog.naver.com/abc');
   assert.equal(sellerOf('blog.naver.com/abc/22'), 'blog.naver.com/abc'); assert.equal(sellerOf('blog.naver.com'), null);
@@ -35,4 +35,14 @@ test('지난 주 대신 온 이번 주 자료는 세지 않는다', () => {
   const same = Array.from({ length: 12 }, (_, i) => `a${i}`), W = o => ({ cats: { c: slim(res(o)) } });
   const a = assemble({ '2026-12-06': W(same), '2026-12-13': W(same), '2026-12-20': W(same) });
   assert.equal(a.was, 0); assert.ok(a.cats.c.pages.every(p => p.w === 1 && !p.f));
+});
+test('움직이는 그림의 압축이 되풀린다', () => {
+  const px = Uint8Array.from({ length: 60000 }, (_, i) => (i * 7919 >> 3 ^ i >> 5) & 7), code = lzw(px), out = []; let acc = 0, bits = 0, at = 0, size = 4, dict, prev = null;
+  const reset = () => { dict = Array.from({ length: 10 }, (_, i) => [i]); size = 4; prev = null; }; reset();
+  for (;;) {
+    while (bits < size) { acc |= code[at++] << bits; bits += 8; } const c = acc & (1 << size) - 1; acc >>>= size; bits -= size;
+    if (c === 8) { reset(); continue; } if (c === 9) break;
+    const e = c < dict.length ? dict[c] : [...prev, prev[0]]; out.push(...e); if (prev && dict.length < 4096) { dict.push([...prev, e[0]]); if (dict.length === 1 << size && size < 12) size++; } prev = e;
+  }
+  assert.deepEqual(Uint8Array.from(out), px);
 });

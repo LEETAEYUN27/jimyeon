@@ -52,7 +52,7 @@ export function assemble(weeks, ranks = {}) {
     for (const g of c.pages) {
       const ok = now.has(g.u), known = !!seen[prevWeek(p)]?.[k], n = Math.min(g.n, 3);
       if (known) { const w = Math.min(run(k, g.u, p), 3); add(`w${w}`, ok); add(`w${w}n${n}`, ok); }
-      add(`n${n}`, ok);
+      add(`n${n}`, ok); if (g.t) add(/비교/.test(g.t) ? 't1' : 't0', ok);
       if (!ok && !(gone[g.s] ??= []).some(x => x.u === g.u)) gone[g.s].push({ u: g.u, t: g.t, n: g.n, c: k });
     }
   }
