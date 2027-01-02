@@ -1,4 +1,5 @@
 // 보낸 지면이 그 뒤로도 인용되는지 따라갑니다. 장부는 이 기기에만 적습니다.
+import { load } from './load.js';
 import { day, fate } from './paper.js';
 const base = document.body.dataset.base,
   KEY = 'jimyeon-sent';
@@ -47,13 +48,13 @@ export const note = (o) => {
 export const drop = (o) => put(sent().filter((a) => !same(a, o)));
 
 // 글마다 주별 인용 횟수. null은 그 주에 재지 않은 분야, 0은 그 주 자료에 없는 글입니다.
-export async function follow(o) {
+export async function follow(o, say) {
   const files = new Map(
     await Promise.all(
       [...new Set(o.p.map((p) => p.c))].map(async (c) => {
-        const r = await fetch(`${base}/d/t/${encodeURIComponent(c)}.json`, { signal: AbortSignal.timeout(12000) });
-        if (!r.ok) throw new Error(r.status);
-        return [c, await r.json()];
+        const r = await load(`${base}/d/t/${encodeURIComponent(c)}.json`, say);
+        if (r.error) throw new Error(r.text);
+        return [c, r.data];
       }),
     ),
   );

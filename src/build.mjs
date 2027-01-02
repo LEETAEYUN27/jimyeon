@@ -38,9 +38,13 @@ async function page(path, { title, desc, body, js = '', thin = false }) {
 <link rel="icon" href="${BASE}/img/icon.svg"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;800&display=swap"><link rel="stylesheet" href="${BASE}/css/style.css"></head>
 <body data-base="${BASE}">${SAMPLE ? '<p class="sample">화면 시험용으로 지어낸 자료입니다. 실제 매체와 수치가 아닙니다.</p>' : ''}
 <header><a class="name" href="${BASE}/">${NAME}</a><nav><a href="${BASE}/">지면 짜기</a><a href="${BASE}/c/">분야별 지면</a><a href="${BASE}/how/">세는 법</a></nav></header>
+<p id="notice" role="status" hidden${D ? ` data-week="${D.week}"` : ''}></p>
+<noscript><p class="empty">자바스크립트가 꺼져 있어 광고를 앉힐 수 없습니다. 지면과 기록은 그대로 읽을 수 있습니다.</p></noscript>
 ${body}
-<footer><p>출처: <a href="${GR}">GenRank.com</a>. 인용 횟수는 AI가 답의 근거로 주소를 적은 횟수입니다. 글의 품질이나 광고 효과를 뜻하지 않습니다.</p><p><a href="${BASE}/demo/">시연 영상</a> <a href="${REPO}">코드</a></p></footer>${js
-      .split(' ')
+<footer><p>출처: <a href="${GR}">GenRank.com</a>. 인용 횟수는 AI가 답의 근거로 주소를 적은 횟수입니다. 글의 품질이나 광고 효과를 뜻하지 않습니다.</p><p><a href="${BASE}/demo/">시연 영상</a> <a href="${REPO}">코드</a></p></footer>${[
+      'load.js',
+      ...js.split(' '),
+    ]
       .filter(Boolean)
       .map((j) => `<script type="module" src="${BASE}/js/${j}"></script>`)
       .join('')}</body></html>\n`,
@@ -90,23 +94,28 @@ const win = duel.filter((c) => c.b > c.m).length,
   lost = duel.length - win - tie,
   line = (c) =>
     `<li><a href="${BASE}/c/${encodeURIComponent(c.key)}/">${esc(c.name)}</a><span>블로그 ${c.b}회, 언론 ${c.m}회</span></li>`;
+// AI가 글을 가져다 쓴 곳이 몇 곳이고, 그중 글 한 편으로 올라온 블로그가 얼마나 되는지
+const owners = (k) => all.filter((s) => s.k === k),
+  blogs = owners('blog'),
+  single = blogs.filter((s) => s.pages.length === 1).length,
+  press = owners('media').length;
 const versus =
   duel.length < 50
     ? ''
-    : `<section class="duel"><h2>${win > lost ? 'AI는 기사보다 블로그를 더 많이 인용합니다' : 'AI가 인용한 기사와 블로그'}</h2><p>언론과 블로그 글이 합쳐서 10회 이상 인용된 분야 ${duel.length}곳을 견줬습니다. <b>${win}곳에서 블로그 글이 기사보다 많이 인용됐습니다.</b> 큰 언론사가 아니어도 팔 지면이 있습니다.</p><div class="grain" role="img" aria-label="분야 ${duel.length}곳 가운데 블로그가 앞선 곳 ${win}, 언론이 앞선 곳 ${lost}, 같은 곳 ${tie}">${duel.map((c) => `<i${c.b > c.m ? ' class="b"' : c.b < c.m ? ' class="m"' : ''}></i>`).join('')}</div><p class="key"><i class="b"></i>블로그가 앞선 분야 ${win} <i class="m"></i>언론이 앞선 분야 ${lost} <i></i>같음 ${tie}</p><div class="two"><ul>${[
+    : `<section class="duel"><h2>${win > lost ? `AI가 인용한 블로그 ${blogs.length.toLocaleString()}곳, <span class="nb">${Math.round((single / blogs.length) * 100)}%는</span> 글 한 편으로 올라왔습니다` : 'AI가 인용한 기사와 블로그'}</h2><p>유명한 블로그가 아니어도 AI 답에 오릅니다. 같은 주에 인용된 언론사는 ${press.toLocaleString()}곳이었습니다. 언론과 블로그 글이 합쳐서 10회 이상 인용된 분야 ${duel.length}곳을 견줬습니다. <b>${win}곳에서 블로그 글이 기사보다 많이 인용됐습니다.</b> 큰 언론사가 아니어도 팔 지면이 있습니다.</p><div class="grain" role="img" aria-label="분야 ${duel.length}곳 가운데 블로그가 앞선 곳 ${win}, 언론이 앞선 곳 ${lost}, 같은 곳 ${tie}">${duel.map((c) => `<i${c.b > c.m ? ' class="b"' : c.b < c.m ? ' class="m"' : ''}></i>`).join('')}</div><p class="key"><i class="b"></i>블로그가 앞선 분야 ${win} <i class="m"></i>언론이 앞선 분야 ${lost} <i></i>같음 ${tie}</p><div class="two"><ul>${[
         ...duel,
       ]
         .sort((a, b) => b.b - b.m - a.b + a.m)
-        .slice(0, 5)
+        .slice(0, 3)
         .map(line)
         .join('')}</ul><ul>${duel
         .filter((c) => c.name !== '브랜드')
         .sort((a, b) => b.m - b.b - a.m + a.b)
-        .slice(0, 5)
+        .slice(0, 3)
         .map(line)
         .join(
           '',
-        )}</ul></div><p class="src">인용 횟수를 더한 값입니다. 회사가 운영하는 블로그도 들어 있고, 포털에 옮겨 실린 기사는 뺐습니다. 출처: <a href="${GR}/sources">GenRank.com</a>, ${day(D.week)} 측정</p></section>`;
+        )}</ul></div><p class="src">분야마다 많이 인용된 사이트 50곳, 사이트마다 글 10편까지 받은 자료로 셌습니다. 회사가 운영하는 블로그도 들어 있고, 포털에 옮겨 실린 기사는 뺐습니다. 출처: <a href="${GR}/sources">GenRank.com</a>, ${day(D.week)} 측정</p></section>`;
 const finding = !told
   ? rate == null
     ? ''
@@ -207,7 +216,7 @@ await page('/', {
   body: `<main><section class="hero"><div id="ledger" hidden></div><div class="say"><h1>AI가 인용한 내 글,<br>그 옆자리를 팝니다</h1><p class="when">광고 영업 메일을 쓰기 전에 여세요. 브랜드 이름을 적고 가게를 휴대폰으로 비추면 광고가 움직이는 신문 한 면이 되고, 그 지면을 그대로 보냅니다.</p></div><div class="mine"><form id="find"><label for="q">내 글로 신문 짜기</label><div><input id="q" name="q" placeholder="blog.naver.com/내아이디" autocapitalize="off" autocomplete="url" spellcheck="false" required><button>지면 짜기</button></div><p id="msg" role="status">언론사나 블로그 주소를 넣으세요.</p></form><div id="mine" hidden></div></div>${issue?.p.length ? `<div class="press"><div id="front">${paper(issue)}</div><script type="application/json" id="front-data">${JSON.stringify(issue).replace(/</g, '\\u003c')}</script></div>` : ''}</section>
 ${
   D
-    ? `${market(D, { named, link, brandLink: bl, brands, base: BASE, genrank: GR })}${after}${versus}${finding}<p class="issues">${D.weeks
+    ? `${versus}${market(D, { named, link, brandLink: bl, brands, base: BASE, genrank: GR })}${after}${finding}<p class="issues">${D.weeks
         .slice(0, -1)
         .reverse()
         .slice(0, 4)

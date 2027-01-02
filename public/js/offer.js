@@ -1,3 +1,4 @@
+import { load } from './load.js';
 import { paper, day, trail, fate, TYPES } from './paper.js';
 import { open, linkOf, note, follow, reminder } from './track.js';
 import { toDots, dotsUrl, dither, draw, moving, play, fromVideo, pause, GAP } from './ink.js';
@@ -220,13 +221,18 @@ if (home) {
 
 async function maker(file) {
   const box = $('#maker');
-  let d;
-  try {
-    d = await (await fetch(`${base}/d/${encodeURIComponent(file)}.json`, { signal: AbortSignal.timeout(12000) })).json();
-  } catch {
-    box.append(h('p', { className: 'empty', textContent: '지면 자료를 불러오지 못했습니다. 새로 고쳐 주세요.' }));
+  const wait = h('p', { className: 'empty', role: 'status', textContent: '지면 자료를 불러오고 있습니다.' });
+  box.append(wait);
+  const r = await load(`${base}/d/${encodeURIComponent(file)}.json`, (t) => {
+    wait.textContent = t;
+  });
+  if (r.error) {
+    wait.textContent = `${r.text} `;
+    wait.append(h('button', { type: 'button', textContent: '다시 불러오기', onclick: () => location.reload() }));
     return;
   }
+  wait.remove();
+  const d = r.data;
   try {
     const old = JSON.parse(localStorage.getItem('jimyeon') || '[]').filter((m) => m.f !== file);
     localStorage.setItem('jimyeon', JSON.stringify([{ id: d.id, f: file, week: d.week, n: d.pages.length }, ...old].slice(0, 3)));
@@ -422,12 +428,7 @@ if (view) {
         );
         if (later) pg.after(box);
       })
-      .catch(() =>
-        box.replaceChildren(
-          h('h2', { textContent: '이 지면은 지금' }),
-          h('p', { textContent: '주별 기록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' }),
-        ),
-      );
+      .catch((e) => box.replaceChildren(h('h2', { textContent: '이 지면은 지금' }), h('p', { textContent: e.message })));
   } catch {
     view.replaceChildren(
       h('h1', { className: 'small', textContent: '지면을 열지 못했습니다' }),

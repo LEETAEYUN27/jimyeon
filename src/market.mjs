@@ -5,6 +5,13 @@ import { hasBuyers } from './model.mjs';
 // 광고 심의가 따로 있는 업종은 매물로 내걸지 않습니다
 const REVIEWED = /병원|의원|요양|한의|치과|성형|변호사|로펌|법무|의약|건강기능|주류|맥주|막걸리|소주|와인|위스키|대출/;
 
+// 제목 끝에 붙은 사이트 이름을 뗍니다
+const headline = (t) =>
+  t.replace(
+    /\s*[:|ㅣ]\s*(네이버 블로그|티스토리|[가-힣]+일보|부동산 : [가-힣]+일보)$|\s+-\s+(브런치|Naver Blog|머니투데이|[가-힣]+(일보|신문|뉴스))$/,
+    '',
+  );
+
 const md = (d) => `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
 // 측정은 일요일에 시작하고 이틀 뒤 화요일이면 새 호가 나옵니다
 export const nextIssue = (week) => md(new Date(Date.parse(`${week}T00:00:00Z`) + 9 * 864e5));
@@ -27,22 +34,21 @@ export function market(D, { named, link, brandLink, brands, base, genrank }) {
     .flatMap((c) => c.pages)
     .filter((p) => p.k !== 'site' && named(p) && p.t.length > 7 && p.t.length < 44);
   const used = new Set();
-  const steady = pick([...slots].sort((a, b) => b.w - a.w || b.n - a.n).slice(4), 6, used);
+  const steady = pick([...slots].sort((a, b) => b.w - a.w || b.n - a.n).slice(4), 5, used);
   const isNew = (p) => p.f && p.w === 1;
   const fresh = pick(
     slots.filter(isNew).sort((a, b) => b.n - a.n),
-    8,
+    5,
     used,
   );
 
   const ad = (p) => {
-    const cat = D.cats[p.c],
-      left = D.odds(p)?.rate;
+    const cat = D.cats[p.c];
     return `<li>
       <a href="${link(p.s)}#a=${encodeURIComponent(p.u)}">
         <b>${esc(cat.name)}</b>
-        <strong>${esc(p.t)}</strong>
-        <span>${esc(p.s)}. ${p.w > 1 ? `${p.w}주째 인용, ` : ''}이번 주 ${p.n}회.${left ? ` 이런 글은 100편에 ${left}편꼴로 다음 주에도 남음.` : ''} <u>이 옆에 앉혀 보기</u></span>
+        <strong>${esc(headline(p.t))}</strong>
+        <span>${esc(p.s)}. <u>이 옆에 앉혀 보기</u></span>
       </a>
       <small><a href="${genrank}/c/${encodeURIComponent(p.c)}">GenRank.com ${esc(cat.name)}</a></small>
     </li>`;
@@ -54,11 +60,11 @@ export function market(D, { named, link, brandLink, brands, base, genrank }) {
   const seen = new Set();
   const names = [...brands.values()]
     .filter((b) => b.name.length < 14 && !seen.has(b.cat.key) && seen.add(b.cat.key))
-    .slice(0, 30);
+    .slice(0, 16);
 
   return `<section class="market">
     <h2>이번 주에 팔 만한 자리</h2>
-    <p>AI가 인용한 언론과 블로그 글 ${slots.length.toLocaleString()}편의 옆자리입니다. ${slots.filter(isNew).length.toLocaleString()}편은 이번 주에 새로 들어왔습니다. 자리를 누르면 그 글이 머리기사인 지면이 펴집니다. 매체가 내놓은 상품이 아니라 인용 기록으로 고른 자리라, 광고를 받는지는 매체에 물어야 합니다.</p>
+    <p>자리를 누르면 그 글이 머리기사인 지면이 펴집니다. 이번 주에 새로 난 자리는 ${slots.filter(isNew).length.toLocaleString()}곳입니다. 매체가 내놓은 상품은 아니어서, 광고를 받는지는 매체에 물어야 합니다.</p>
     <p class="next">다음 호는 <b>${nextIssue(D.week)} 화요일</b>에 나오고 자리가 바뀝니다. <a href="${base}/next.ics">달력에 넣기</a></p>
     <div class="two">
       ${column('오래 버틴 자리', '매주 빠지지 않고 인용된 글 옆입니다.', steady)}

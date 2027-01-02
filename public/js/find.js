@@ -1,3 +1,4 @@
+import { load } from './load.js';
 import { sellerOf, fileOf } from './seller.js';
 import { fate } from './paper.js';
 import { sent, drop, follow, report, linkOf } from './track.js';
@@ -11,25 +12,15 @@ f.addEventListener('submit', async (e) => {
     msg.textContent = '주소를 알아보지 못했습니다. 네이버 블로그는 blog.naver.com/아이디 처럼 적어 주세요.';
     return;
   }
-  const slow = setTimeout(() => {
-    msg.textContent = '응답이 늦어지고 있습니다. 조금만 기다려 주세요.';
-  }, 2500);
+  const file = encodeURIComponent(fileOf(s));
   msg.textContent = '이번 주 인용을 찾고 있습니다.';
-  try {
-    const r = await fetch(`${base}/d/${encodeURIComponent(fileOf(s))}.json`, { signal: AbortSignal.timeout(12000) });
-    if (r.ok) {
-      location.href = `${base}/s/${encodeURIComponent(fileOf(s))}/`;
-      return;
-    }
+  const r = await load(`${base}/d/${file}.json`, (t) => {
+    msg.textContent = t;
+  });
+  if (r.data) location.href = `${base}/s/${file}/`;
+  else
     msg.textContent =
-      r.status === 404
-        ? `${s}의 글은 이번 주 자료에 없습니다. 분야별 지면에서 어떤 글이 인용되는지 먼저 보세요.`
-        : '자료를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.';
-  } catch {
-    msg.textContent = '자료를 불러오지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.';
-  } finally {
-    clearTimeout(slow);
-  }
+      r.error === 'empty' ? `${s}의 글은 이번 주 자료에 없습니다. 분야별 지면에서 어떤 글이 인용되는지 먼저 보세요.` : r.text;
 });
 
 // 보낸 지면 장부: 다시 온 사람에게는 이것이 첫 화면입니다
@@ -71,7 +62,9 @@ if (book.length) {
         ),
       );
     list.append(li);
-    follow(o)
+    follow(o, (t) => {
+      st.textContent = t;
+    })
       .then((t) => {
         const n = t.weeks.filter((w) => w > o.k).length,
           out = t.rows.filter((r) => r.h.at(-1) === 0);
@@ -93,8 +86,8 @@ if (book.length) {
           }, 2500);
         };
       })
-      .catch(() => {
-        st.textContent = '이번 주 기록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.';
+      .catch((e) => {
+        st.textContent = e.message;
       });
   }
 }
@@ -109,18 +102,17 @@ try {
 const box = document.getElementById('mine'),
   lines = await Promise.all(
     mine.map(async (m) => {
-      const r = await fetch(`${base}/d/${encodeURIComponent(m.f)}.json`).catch(() => null);
-      if (!r) return null;
+      const r = await load(`${base}/d/${encodeURIComponent(m.f)}.json`);
       const p = document.createElement('p'),
         a = document.createElement('a');
       a.textContent = m.id;
-      if (r.status === 404) {
+      if (r.error === 'empty') {
         a.href = `${base}/c/`;
         p.append(a, ' 이번 주에는 인용된 글이 없습니다.');
         return p;
       }
-      if (!r.ok) return null;
-      const d = await r.json();
+      if (r.error) return null;
+      const d = r.data;
       a.href = `${base}/s/${encodeURIComponent(m.f)}/`;
       p.append(
         a,

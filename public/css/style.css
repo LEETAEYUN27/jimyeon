@@ -1346,3 +1346,15 @@ body:has(.ad.live) .bar {
     letter-spacing: -0.04em;
   }
 }
+
+#notice {
+  margin: 0;
+  padding: 10px 20px;
+  background: #111315;
+  color: #fff;
+  text-align: center;
+}
+
+.nb {
+  white-space: nowrap;
+}
