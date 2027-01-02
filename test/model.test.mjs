@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sellerOf, fileOf } from '../public/js/seller.js';
-import { lzw } from '../public/js/gif.js';
-import { fate } from '../public/js/paper.js';
+import { sellerOf, fileOf } from '../public/app/seller.js';
+import { lzw } from '../public/app/gif.js';
+import { fate } from '../public/app/paper.js';
 import { slim, assemble, kindOf } from '../src/model.mjs';
 test('지면 주인', () => {
   assert.equal(sellerOf('https://m.blog.naver.com/PostView.naver?blogId=Abc&logNo=1'), 'blog.naver.com/abc');

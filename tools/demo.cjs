@@ -116,8 +116,6 @@ const B = 'http://localhost:4173/jimyeon',
   await p.goto(B + '/', { waitUntil: 'networkidle' });
   await to('.duel', 20);
   await say('AI가 기사보다 블로그를 더 많이 인용한 분야가 537곳 가운데 421곳이었습니다. 점 하나가 분야 하나입니다.', 5500);
-  await to('.fact', 20);
-  await say('어떤 글이 다음 주에도 남는지도 세었습니다. 오래 버틴 글일수록 잘 남습니다.', 5500);
   await to('.market', 20);
   await say('매주 화요일 새 호가 나오고, 팔 만한 자리도 바뀝니다.', 4500);
   await p.locator('.market .ads li > a').nth(6).click();

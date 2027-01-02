@@ -1,8 +1,9 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { assemble, hasBuyers } from './model.mjs';
+import { brandsOf, brandPages } from './brand.mjs';
 import { market } from './market.mjs';
-import { fileOf } from '../public/js/seller.js';
-import { paper, esc, day, trail, fate } from '../public/js/paper.js';
+import { fileOf } from '../public/app/seller.js';
+import { paper, esc, day, trail, fate } from '../public/app/paper.js';
 const SITE = (process.env.SITE_URL || 'https://leetaeyun27.github.io/jimyeon').replace(/\/$/, ''),
   BASE = new URL(SITE).pathname.replace(/\/$/, '');
 const REPO = process.env.REPO_URL || 'https://github.com/LEETAEYUN27/jimyeon',
@@ -35,7 +36,7 @@ async function page(path, { title, desc, body, js = '', thin = false }) {
     `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/img/og.png"><meta name="twitter:card" content="summary_large_image">${SAMPLE || thin ? '<meta name="robots" content="noindex">' : ''}
-<link rel="icon" href="${BASE}/img/icon.svg"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;800&display=swap"><link rel="stylesheet" href="${BASE}/css/style.css"></head>
+<link rel="icon" href="${BASE}/img/icon.svg"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;800&display=swap"><link rel="stylesheet" href="${BASE}/css/style.css"><link rel="stylesheet" href="${BASE}/css/phone.css"></head>
 <body data-base="${BASE}">${SAMPLE ? '<p class="sample">화면 시험용으로 지어낸 자료입니다. 실제 매체와 수치가 아닙니다.</p>' : ''}
 <header><a class="name" href="${BASE}/">${NAME}</a><nav><a href="${BASE}/">지면 짜기</a><a href="${BASE}/c/">분야별 지면</a><a href="${BASE}/how/">세는 법</a></nav></header>
 <p id="notice" role="status" hidden${D ? ` data-week="${D.week}"` : ''}></p>
@@ -46,7 +47,7 @@ ${body}
       ...js.split(' '),
     ]
       .filter(Boolean)
-      .map((j) => `<script type="module" src="${BASE}/js/${j}"></script>`)
+      .map((j) => `<script type="module" src="${BASE}/app/${j}"></script>`)
       .join('')}</body></html>\n`,
   );
 }
@@ -102,7 +103,7 @@ const owners = (k) => all.filter((s) => s.k === k),
 const versus =
   duel.length < 50
     ? ''
-    : `<section class="duel"><h2>${win > lost ? `AI가 인용한 블로그 ${blogs.length.toLocaleString()}곳, <span class="nb">${Math.round((single / blogs.length) * 100)}%는</span> 글 한 편으로 올라왔습니다` : 'AI가 인용한 기사와 블로그'}</h2><p>유명한 블로그가 아니어도 AI 답에 오릅니다. 같은 주에 인용된 언론사는 ${press.toLocaleString()}곳이었습니다. 언론과 블로그 글이 합쳐서 10회 이상 인용된 분야 ${duel.length}곳을 견줬습니다. <b>${win}곳에서 블로그 글이 기사보다 많이 인용됐습니다.</b> 큰 언론사가 아니어도 팔 지면이 있습니다.</p><div class="grain" role="img" aria-label="분야 ${duel.length}곳 가운데 블로그가 앞선 곳 ${win}, 언론이 앞선 곳 ${lost}, 같은 곳 ${tie}">${duel.map((c) => `<i${c.b > c.m ? ' class="b"' : c.b < c.m ? ' class="m"' : ''}></i>`).join('')}</div><p class="key"><i class="b"></i>블로그가 앞선 분야 ${win} <i class="m"></i>언론이 앞선 분야 ${lost} <i></i>같음 ${tie}</p><div class="two"><ul>${[
+    : `<section class="duel"><h2>${win > lost ? `AI가 인용한 블로그 ${blogs.length.toLocaleString()}곳, <span class="nb">${Math.round((single / blogs.length) * 100)}%는</span> 글 한 편으로 올라왔습니다` : 'AI가 인용한 기사와 블로그'}</h2><p>유명한 블로그가 아니어도 AI 답에 오릅니다. 같은 주에 인용된 언론사는 ${press.toLocaleString()}곳이었습니다. 언론과 블로그 글이 합쳐서 10회 이상 인용된 분야 ${duel.length}곳을 견줬습니다. <b>${win}곳에서 블로그 글이 기사보다 많이 인용됐습니다.</b> 큰 언론사가 아니어도 팔 지면이 있습니다.${told ? ` 처음 인용된 글은 ${steps[0].rate}%만 다음 주에 남지만, 3주를 버틴 글은 ${steps[2].rate}%가 남았습니다. <a href="${BASE}/how/">세는 법</a>` : ''}</p><div class="grain" role="img" aria-label="분야 ${duel.length}곳 가운데 블로그가 앞선 곳 ${win}, 언론이 앞선 곳 ${lost}, 같은 곳 ${tie}">${duel.map((c) => `<i${c.b > c.m ? ' class="b"' : c.b < c.m ? ' class="m"' : ''}></i>`).join('')}</div><p class="key"><i class="b"></i>블로그가 앞선 분야 ${win} <i class="m"></i>언론이 앞선 분야 ${lost} <i></i>같음 ${tie}</p><div class="two"><ul>${[
         ...duel,
       ]
         .sort((a, b) => b.b - b.m - a.b + a.m)
@@ -180,43 +181,16 @@ const old = D && D.weeks.slice(-4)[0],
 const after = oldRows.length
   ? `<section class="after"><h2>보낸 뒤에도 지면은 매주 이어집니다</h2><p>${+old.slice(5, 7)}월 ${+old.slice(8)}일에 가장 오래, 많이 인용된 글로 짠 지면을 지금 다시 펴 봤습니다. ${fate(oldRows)} 보낸 링크를 다시 열면 이렇게 주마다 칸이 늘고, 광고 기간 동안 브랜드에 보낼 소식이 됩니다.</p>${trail(oldRows, D.weeks, old)}<p class="src">숫자는 그 주에 AI가 답의 근거로 적은 횟수, 빗금은 자료에 없던 주입니다. 출처: <a href="${GR}/sources">GenRank.com</a>, ${day(D.week)} 측정</p></section>`
   : '';
-// 브랜드마다 한 쪽: 그 브랜드의 분야에서 AI가 읽은 글로 짠 지면
-const brands = new Map();
-if (D)
-  for (const c of cats) {
-    if (!hasBuyers(c.key)) continue;
-    const ps = [],
-      used = new Set();
-    for (const p of c.pages)
-      if (p.k !== 'site' && named(p) && !used.has(p.s)) {
-        used.add(p.s);
-        ps.push(p);
-      }
-    if (ps.length < 2) continue;
-    for (const b of c.buyers)
-      if (
-        b.r > 3 &&
-        b.r <= 10 &&
-        b.slug &&
-        !/[/\\?#%]/.test(b.slug) &&
-        b.slug.length < 60 &&
-        (!brands.has(b.slug) || brands.get(b.slug).r > b.r)
-      )
-        brands.set(b.slug, { ...b, cat: c, ps });
-  }
+const brands = brandsOf(cats, named);
 const bl = (b) => `${BASE}/b/${encodeURIComponent(b.slug)}/`;
-const iga = (t) => {
-  const c = t.charCodeAt(t.length - 1) - 44032;
-  return c >= 0 && c < 11172 ? t + (c % 28 ? '이' : '가') : `${t} 광고가`;
-};
 await page('/', {
   title: `${NAME} - 내 글 옆에 광고를 앉혀 보내기`,
   desc: 'AI가 인용한 내 글로 신문 한 면을 짜고, 빈 광고 자리에 브랜드를 앉혀 그대로 보냅니다. 언론사와 블로그 주소를 넣으면 됩니다.',
   js: 'find.js offer.js',
-  body: `<main><section class="hero"><div id="ledger" hidden></div><div class="say"><h1>AI가 인용한 내 글,<br>그 옆자리를 팝니다</h1><p class="when">광고 영업 메일을 쓰기 전에 여세요. 브랜드 이름을 적고 가게를 휴대폰으로 비추면 광고가 움직이는 신문 한 면이 되고, 그 지면을 그대로 보냅니다.</p></div><div class="mine"><form id="find"><label for="q">내 글로 신문 짜기</label><div><input id="q" name="q" placeholder="blog.naver.com/내아이디" autocapitalize="off" autocomplete="url" spellcheck="false" required><button>지면 짜기</button></div><p id="msg" role="status">언론사나 블로그 주소를 넣으세요.</p></form><div id="mine" hidden></div></div>${issue?.p.length ? `<div class="press"><div id="front">${paper(issue)}</div><script type="application/json" id="front-data">${JSON.stringify(issue).replace(/</g, '\\u003c')}</script></div>` : ''}</section>
+  body: `<main><section class="hero"><div id="ledger" hidden></div><div class="say"><h1>AI가 인용한 내 글,<br>그 옆자리를 팝니다</h1><p class="when">광고 영업 메일을 쓰기 전에 여세요. 브랜드 이름을 적고 가게를 휴대폰으로 비추면 광고가 움직이는 신문 한 면이 되고, 그 지면을 그대로 보냅니다.</p></div><div class="mine"><form id="find"><label for="q">내 글로 신문 짜기</label><div><input id="q" name="q" placeholder="blog.naver.com/내아이디" autocapitalize="off" autocomplete="url" spellcheck="false" required><button>지면 짜기</button></div><p id="msg" role="status">언론사나 블로그 주소를 넣으세요.</p></form><div id="mine" hidden></div><figure class="sent"><picture><source media="(prefers-reduced-motion: reduce)" srcset="${BASE}/img/ad.png"><img src="${BASE}/img/ad.gif" width="440" height="440" alt="신문 망점으로 찍힌 커피잔에서 김이 오르는 움직이는 광고. 성수동 커피집, 아침 7시에 엽니다"></picture><figcaption>커피잔 그림을 카메라에 비춰 만든 광고입니다. 신문에 앉은 채로 움직이고, 메신저로 그대로 보냅니다. 가게는 지어낸 예입니다.</figcaption></figure></div>${issue?.p.length ? `<div class="press"><div id="front">${paper(issue)}</div><script type="application/json" id="front-data">${JSON.stringify(issue).replace(/</g, '\\u003c')}</script></div>` : ''}</section>
 ${
   D
-    ? `${versus}${market(D, { named, link, brandLink: bl, brands, base: BASE, genrank: GR })}${after}${finding}<p class="issues">${D.weeks
+    ? `${versus}${market(D, { named, link, brandLink: bl, brands, base: BASE, genrank: GR })}${after}<p class="issues">${D.weeks
         .slice(0, -1)
         .reverse()
         .slice(0, 4)
@@ -230,31 +204,7 @@ if (D) {
   await mkdir('dist/d/t', { recursive: true });
   for (const [k, t] of Object.entries(D.past))
     await writeFile(`dist/d/t/${k}.json`, JSON.stringify({ weeks: D.weeks, on: t.on, u: t.u }));
-  for (const b of brands.values()) {
-    const p = b.ps.slice(0, 4).map((p) => slim(p, D)),
-      o = {
-        s: b.cat.name,
-        k: D.week,
-        p,
-        mix: true,
-        y: 'banner',
-        b: '',
-        l: '',
-        hint: b.name.slice(0, 16),
-        buyers: [{ name: b.name, slug: b.slug, c: b.cat.name }],
-      };
-    await page(`/b/${b.slug}/`, {
-      title: `${b.name} 광고를 낼 만한 지면 - ${b.cat.name}`,
-      desc: `AI가 ${b.cat.name} 질문에 답하며 인용한 매체 ${b.ps.length}곳의 글로 짠 지면입니다. ${b.name} 광고를 앉혀 보고 문의할 매체를 고르세요.`,
-      js: 'offer.js',
-      body: `<main><h1 class="small">${esc(iga(b.name))} 들어갈 지면</h1><p class="sum">AI가 「${esc(b.cat.name)}」 질문에 답할 때 근거로 적은 글입니다. <a href="${GR}/e/${encodeURIComponent(b.slug)}">GenRank.com ${esc(b.name)}</a> 순위는 이 분야 ${b.r}위입니다. 광고를 앉혀 보고, 아래에서 문의할 매체를 고르세요.</p><div class="press"><div id="front">${paper(o, true)}</div><script type="application/json" id="front-data">${JSON.stringify(o).replace(/</g, '\\u003c')}</script></div><h2 class="pick">문의할 매체</h2><ul class="slots">${b.ps
-        .slice(0, 12)
-        .map((p) => row(p, false))
-        .join(
-          '',
-        )}</ul>${src(b.cat.key, b.cat.name)}<p class="src">자료로 짠 시안입니다. ${esc(b.name)}에서 의뢰하거나 실은 광고가 아닙니다.</p></main>`,
-    });
-  }
+  await brandPages(brands, { D, page, row, slim, src, genrank: GR });
   for (const s of all) {
     const cs = [...new Set(s.pages.map((p) => p.c))];
     await writeFile(
@@ -344,7 +294,7 @@ await writeFile(
 await page('/how/', {
   title: `세는 법 - ${NAME}`,
   desc: '인용 횟수와 연속 인용 주를 어떻게 세는지, 지면을 팔 때 지킬 것은 무엇인지 적었습니다.',
-  body: `<main class="text"><h1 class="small">세는 법</h1><p>GenRank.com은 AI 서비스 여섯 곳에 매주 같은 질문을 하고, 답이 근거로 적은 주소를 공개합니다. 여기서는 그 가운데 언론, 블로그, 독립 사이트의 글만 모읍니다. 쇼핑몰, 지도, 공공기관, 백과사전은 뺐습니다. 포털이 옮겨 실은 기사는 원래 언론사를 알 수 없어 세지 않습니다.</p><h2>연속 인용</h2><p>같은 분야에서 같은 주소가 이번 주부터 거슬러 몇 주 내리 인용됐는지 셉니다. 한 주라도 빠지면 다시 1주부터입니다. 분야마다 많이 인용된 사이트 50곳, 사이트마다 글 10편까지만 받으므로 적게 인용된 글은 빠질 수 있습니다.</p><h2 id="next">다음 주에도 남은 비율</h2><p>지난주에 같은 조건이던 글들이 이번 주에도 인용됐는지 센 값입니다. 조건은 연속 인용 주(1주, 2주, 3주 이상)와 그 주 인용 횟수(1회, 2회, 3회 이상)입니다. 예를 들어 65%라고 적힌 글은, 지난주에 같은 조건이던 글 100편 가운데 65편쯤이 이번 주에도 인용됐다는 뜻입니다. 같은 조건의 글이 30편이 안 되면 적지 않습니다. 앞으로를 약속하는 값은 아닙니다.</p><p>빠진 글에는 실제로 인용이 끊긴 글과, 인용이 줄어 자료의 50곳, 10편 안에 들지 못한 글이 섞여 있습니다.</p><h2>지면을 팔 때</h2><p>돈을 받은 글과 배너에는 광고라고 적어야 합니다. 짜 드린 지면의 광고 자리에도 「광고」 표시가 늘 붙고, 시안이라는 문장은 지울 수 없습니다. 넣은 사진과 카메라로 찍은 장면은 이 기기 안에서 흑백 점으로 바꾸며 서버로 보내지 않습니다. 링크로 보낼 때만 그 점이 링크에 담깁니다. 보낸 지면 장부도 이 기기의 브라우저에만 남습니다. 이미 인용된 글의 내용을 돈을 받고 몰래 바꾸는 상품은 만들 수 없습니다. AI가 다음 주에도 인용한다는 보장은 없습니다.</p>${D ? `<p class="src">지금 자료: ${day(D.week)} 측정, 비교한 주 ${D.weeks.length}개. 출처: <a href="${GR}/sources">GenRank.com</a></p>` : none}</main>`,
+  body: `<main class="text"><h1 class="small">세는 법</h1><p>GenRank.com은 AI 서비스 여섯 곳에 매주 같은 질문을 하고, 답이 근거로 적은 주소를 공개합니다. 여기서는 그 가운데 언론, 블로그, 독립 사이트의 글만 모읍니다. 쇼핑몰, 지도, 공공기관, 백과사전은 뺐습니다. 포털이 옮겨 실은 기사는 원래 언론사를 알 수 없어 세지 않습니다.</p><h2>연속 인용</h2><p>같은 분야에서 같은 주소가 이번 주부터 거슬러 몇 주 내리 인용됐는지 셉니다. 한 주라도 빠지면 다시 1주부터입니다. 분야마다 많이 인용된 사이트 50곳, 사이트마다 글 10편까지만 받으므로 적게 인용된 글은 빠질 수 있습니다.</p>${D ? finding : ''}<h2 id="next">다음 주에도 남은 비율</h2><p>지난주에 같은 조건이던 글들이 이번 주에도 인용됐는지 센 값입니다. 조건은 연속 인용 주(1주, 2주, 3주 이상)와 그 주 인용 횟수(1회, 2회, 3회 이상)입니다. 예를 들어 65%라고 적힌 글은, 지난주에 같은 조건이던 글 100편 가운데 65편쯤이 이번 주에도 인용됐다는 뜻입니다. 같은 조건의 글이 30편이 안 되면 적지 않습니다. 앞으로를 약속하는 값은 아닙니다.</p><p>빠진 글에는 실제로 인용이 끊긴 글과, 인용이 줄어 자료의 50곳, 10편 안에 들지 못한 글이 섞여 있습니다.</p><h2>지면을 팔 때</h2><p>돈을 받은 글과 배너에는 광고라고 적어야 합니다. 짜 드린 지면의 광고 자리에도 「광고」 표시가 늘 붙고, 시안이라는 문장은 지울 수 없습니다. 넣은 사진과 카메라로 찍은 장면은 이 기기 안에서 흑백 점으로 바꾸며 서버로 보내지 않습니다. 링크로 보낼 때만 그 점이 링크에 담깁니다. 보낸 지면 장부도 이 기기의 브라우저에만 남습니다. 이미 인용된 글의 내용을 돈을 받고 몰래 바꾸는 상품은 만들 수 없습니다. AI가 다음 주에도 인용한다는 보장은 없습니다.</p>${D ? `<p class="src">지금 자료: ${day(D.week)} 측정, 비교한 주 ${D.weeks.length}개. 출처: <a href="${GR}/sources">GenRank.com</a></p>` : none}</main>`,
 });
 await page('/demo/', {
   title: `시연 영상 - ${NAME}`,
@@ -359,7 +309,7 @@ await page('/offer/', {
 });
 await writeFile(
   'dist/404.html',
-  `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>없는 주소</title><link rel="stylesheet" href="${BASE}/css/style.css"><main><h1 class="small">없는 주소입니다</h1><p>이번 주 인용에서 빠진 곳일 수 있습니다. <a href="${BASE}/">내 글 찾기</a></p></main></html>`,
+  `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>없는 주소</title><link rel="stylesheet" href="${BASE}/css/style.css"><link rel="stylesheet" href="${BASE}/css/phone.css"><main><h1 class="small">없는 주소입니다</h1><p>이번 주 인용에서 빠진 곳일 수 있습니다. <a href="${BASE}/">내 글 찾기</a></p></main></html>`,
 );
 await writeFile(
   'dist/sitemap.xml',

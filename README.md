@@ -28,7 +28,7 @@ GenRank.com에는 주마다 인용된 주소가 있지만, 그 글이 다음 주
 
 제목에 「비교」가 든 글은 48%, 들지 않은 글은 34%가 남았습니다. 까닭까지 알려 주는 숫자는 아닙니다.
 
-그래서 오래 버틴 글이 머리기사로 올라가고, 기사마다 비슷한 글이 얼마나 남았는지 적힙니다. 지면의 기사 문장은 모두 이 자료에서 나온 사실이며 본문을 지어내지 않습니다(`public/js/paper.js`의 `story`). 표본이 30편보다 적으면 비율을 적지 않습니다. 새로 생긴 분야는 지난 주를 물어도 이번 주 자료가 오는데, 그대로 세면 비율이 부풀어 뺐습니다(`src/model.mjs`).
+그래서 오래 버틴 글이 머리기사로 올라가고, 기사마다 비슷한 글이 얼마나 남았는지 적힙니다. 지면의 기사 문장은 모두 이 자료에서 나온 사실이며 본문을 지어내지 않습니다(`public/app/paper.js`의 `story`). 표본이 30편보다 적으면 비율을 적지 않습니다. 새로 생긴 분야는 지난 주를 물어도 이번 주 자료가 오는데, 그대로 세면 비율이 부풀어 뺐습니다(`src/model.mjs`).
 
 ## 써 보는 순서
 1. 첫 화면 신문의 「브랜드 이름」 자리를 눌러 아무 가게 이름이나 적습니다. 바로 광고가 앉습니다.
@@ -48,7 +48,7 @@ GenRank.com에는 주마다 인용된 주소가 있지만, 그 글이 다음 주
 - 장부는 이 기기에만 저장합니다. 지난 호(예: `/w/2026-12-06/`)를 열면 그 지면이 지금까지 어떻게 됐는지 바로 볼 수 있습니다.
 
 ## 늦거나, 없거나, 실패할 때
-화면이 자료를 받는 곳은 모두 `public/js/load.js` 한 파일을 거칩니다. 화면에는 이렇게 나옵니다.
+화면이 자료를 받는 곳은 모두 `public/app/load.js` 한 파일을 거칩니다. 화면에는 이렇게 나옵니다.
 
 | 상황 | 화면에 나오는 말 |
 |---|---|
@@ -60,15 +60,102 @@ GenRank.com에는 주마다 인용된 주소가 있지만, 그 글이 다음 주
 | GenRank.com API에서 새 주를 받지 못함 | 맨 위 알림 줄에 「새 측정을 아직 받지 못해 12월 27일 자료를 보여 드립니다」. |
 | 받아 둔 자료가 하나도 없음 | 아직 받아 둔 측정값이 없습니다. GenRank.com 출처 목록으로 가는 길을 함께 보여 줍니다. |
 
+받는 함수의 전문입니다. 첫 화면의 주소 찾기, 보낸 지면 장부, 매체 지면, 제안서의 주별 기록이 모두 이것을 부르고, 돌려받은 `text`를 그 자리에 적습니다.
+
+```js
+// 결과는 { data } 또는 { error, text }. say에는 늦을 때 보여 줄 문장이 들어갑니다.
+export async function load(url, say = () => {}) {
+  const late = setTimeout(() => say(SAY.slow), 2500);
+  const error = (kind) => ({ error: kind, text: SAY[kind] });
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    if (r.status === 404) return error('empty');
+    if (!r.ok) return error('fail');
+    return { data: await r.json() };
+  } catch (e) {
+    if (!navigator.onLine) return error('offline');
+    return error(e.name === 'TimeoutError' ? 'timeout' : 'fail');
+  } finally {
+    clearTimeout(late);
+  }
+}
+```
+
 API를 부르는 `src/fetch.mjs`는 30초에 끊고 네 번까지 다시 부르며, 한도를 넘으면 받은 데까지 저장하고 다음 실행에서 이어 받습니다.
+
+## 따로 열리는 주소
+| 주소 | 내용 | 만드는 코드 |
+|---|---|---|
+| [/b/어센틱-바버샵/](https://leetaeyun27.github.io/jimyeon/b/%EC%96%B4%EC%84%BC%ED%8B%B1-%EB%B0%94%EB%B2%84%EC%83%B5/) | 브랜드마다 한 쪽. 그 브랜드가 들어갈 지면과 문의할 매체 | `src/brand.mjs`의 `brandPages` |
+| [/c/](https://leetaeyun27.github.io/jimyeon/c/) | 분야 목록과 분야마다 한 쪽 | `src/build.mjs` |
+| [/s/esquirekorea.co.kr/](https://leetaeyun27.github.io/jimyeon/s/esquirekorea.co.kr/) | 언론사와 블로그마다 한 쪽 | `src/build.mjs` |
+| [/w/2026-12-06/](https://leetaeyun27.github.io/jimyeon/w/2026-12-06/) | 지난 호마다 한 쪽, 그 뒤의 주별 기록 | `src/build.mjs` |
+
+모두 정적 HTML이며 쪽마다 제목, 설명, 공유 그림이 있고 `sitemap.xml`에 올립니다.
 
 ## 화면을 이렇게 만든 까닭
 파는 물건이 지면이라 화면도 신문 한 면입니다.
 - 빈 광고 자리: 조판 대지에서 빈자리를 표시하는 하늘색 대각선. 이름을 적으면 먹판에 흰 글자로 뒤집힙니다.
 - 글자: 제목은 Black Han Sans, 본문은 Gothic A1. 광고 이름은 글자 수에 맞춰 자리 너비를 채웁니다.
 - 색: 먹, 흰 종이, 하늘색 조판선. 빨강은 강조할 자료(오래 버틴 글, 보낸 뒤의 주)에 씁니다.
-- 사진: 128×80칸 흑백 점(1.3KB)으로 바꿔 제안서 링크 안에 사진까지 담깁니다. 서버가 없습니다. 움직이는 광고는 같은 점 그림 여섯 장이고, GIF는 `public/js/gif.js`가 브라우저에서 직접 묶습니다. 움직임을 줄이도록 설정한 기기에서는 멈춘 사진으로 보입니다.
+- 사진: 128×80칸 흑백 점(1.3KB)으로 바꿔 제안서 링크 안에 사진까지 담깁니다. 서버가 없습니다. 움직이는 광고는 같은 점 그림 여섯 장이고, GIF는 `public/app/gif.js`가 브라우저에서 직접 묶습니다. 움직임을 줄이도록 설정한 기기에서는 멈춘 사진으로 보입니다.
 - 휴대폰: 지면은 화면 폭이 아니라 지면 자체의 폭(`@container`)에 맞춰 단을 바꿉니다. 좁으면 머리기사 바로 아래에 광고 자리가 온 너비로 서고, 곁기사는 한 단이 됩니다. 광고를 앉히면 보내기 단추가 엄지 닿는 화면 아래에 따라옵니다.
+
+### 휴대폰 배치
+`public/css/phone.css`에서 지면이 좁아질 때의 규칙입니다. 광고 자리가 머리기사 바로 아래로 올라와 온 너비를 씁니다.
+
+```css
+@container (max-width:460px) {
+  .lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lead .ad {
+    grid-column: 1;
+    grid-row: 3;
+    margin: 6px 0 12px;
+    min-height: 236px;
+  }
+  .lead .st {
+    grid-row: 4;
+  }
+  .rest,
+  .rest.n2,
+  .rest.n3 {
+    grid-template-columns: 1fr;
+  }
+  .rest > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--k);
+    padding: 10px 0 0;
+    margin: 10px 0 0;
+  }
+  .mast {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mast strong {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+}
+```
+
+광고를 앉히면 나오는 보내기 단추는 화면 아래에 붙고, 아이폰의 아래 여백을 피합니다.
+
+```css
+@media (max-width: 700px) {
+  .bar:not([hidden]) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 3px solid var(--k);
+  }
+}
+```
 
 ### 휴대폰에서 잰 값
 `tools/measure.cjs`로 폭 320, 360, 390, 430에서 첫 화면, 매체, 브랜드, 분야, 지난 호, 세는 법을 하나씩 열어 쟀습니다.
@@ -84,7 +171,7 @@ API를 부르는 `src/fetch.mjs`는 30초에 끊고 네 번까지 다시 부르�
 | 움직임 줄이기 설정 | 움직이는 사진과 앉는 동작을 멈춤 |
 
 ## 코드 읽는 순서
-`src/fetch.mjs`(API 받기, 한도 관리) → `src/model.mjs`(지면 주인, 연속 주, 남은 비율) → `public/js/paper.js`(신문 한 면 짜기, 빌드와 브라우저가 함께 씀) → `src/market.mjs`(매물 광고란) → `src/build.mjs`(정적 HTML) → `public/js/load.js`(자료 받기와 늦음, 없음, 실패 안내) → `public/js/offer.js`(광고 앉히기, 보내기) → `public/js/track.js`(보낸 지면 장부, 주별 기록, 소식 글, 알림) → `public/js/ink.js`(망점 사진과 영상, 그림 파일) → `public/js/gif.js`(움직이는 그림). 시험은 `test/model.test.mjs`에 있습니다.
+`src/fetch.mjs`(API 받기, 한도 관리) → `src/model.mjs`(지면 주인, 연속 주, 남은 비율) → `public/app/paper.js`(신문 한 면 짜기, 빌드와 브라우저가 함께 씀) → `src/brand.mjs`(브랜드마다 한 쪽) → `src/market.mjs`(매물 광고란) → `src/build.mjs`(정적 HTML) → `public/app/load.js`(자료 받기와 늦음, 없음, 실패 안내) → `public/app/offer.js`(광고 앉히기, 보내기) → `public/app/track.js`(보낸 지면 장부, 주별 기록, 소식 글, 알림) → `public/app/ink.js`(망점 사진과 영상, 그림 파일) → `public/app/gif.js`(움직이는 그림). 시험은 `test/model.test.mjs`에 있습니다.
 
 ## 갱신
 `.github/workflows/weekly.yml`이 월요일부터 목요일까지 매일 09:20(한국 시간)에 돌면서 새 측정 주를 확인하고, 하루 한도 안에서 이어 받아 저장한 뒤 사이트를 다시 만듭니다. 받은 주는 `data/weeks/`에 쌓입니다.

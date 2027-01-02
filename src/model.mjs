@@ -1,4 +1,4 @@
-import { isBlog, sellerOf } from '../public/js/seller.js';
+import { isBlog, sellerOf } from '../public/app/seller.js';
 // 지면을 팔 수 있는 곳만 남깁니다. 쇼핑몰, 지도, 공공기관, 백과사전은 뺍니다.
 export const SELL = new Set(['media', 'portal', 'other', null, undefined]);
 // 다른 사람의 글을 옮겨 싣거나 검색 결과를 보여 주는 곳은 그 글의 주인이 아니어서 지면으로 세지 않습니다.

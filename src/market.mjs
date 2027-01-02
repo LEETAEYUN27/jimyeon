@@ -1,5 +1,5 @@
 // 첫 화면의 지면 매물 광고란. 인용된 글 하나가 팔 수 있는 자리 하나입니다.
-import { esc } from '../public/js/paper.js';
+import { esc } from '../public/app/paper.js';
 import { hasBuyers } from './model.mjs';
 
 // 광고 심의가 따로 있는 업종은 매물로 내걸지 않습니다

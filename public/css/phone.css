@@ -1,0 +1,150 @@
+/* 휴대폰 화면. style.css 다음에 읽습니다. */
+
+/* 지면은 화면이 아니라 지면 자체의 폭에 맞춰 단을 바꿉니다: 광고 자리가 온 너비로 서고 곁기사는 한 단 */
+@container (max-width:460px) {
+  .lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lead .ad {
+    grid-column: 1;
+    grid-row: 3;
+    margin: 6px 0 12px;
+    min-height: 236px;
+  }
+  .lead .st {
+    grid-row: 4;
+  }
+  .rest,
+  .rest.n2,
+  .rest.n3 {
+    grid-template-columns: 1fr;
+  }
+  .rest > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--k);
+    padding: 10px 0 0;
+    margin: 10px 0 0;
+  }
+  .mast {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mast strong {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+}
+@media (max-width: 480px) {
+  #find button {
+    flex: 1 1 100%;
+    border-top: 0;
+  }
+}
+@media (min-width: 1000px) {
+  .hero {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 0 52px;
+    padding-top: 44px;
+  }
+  .hero .press {
+    grid-column: 2;
+    grid-row: 2/4;
+  }
+  .hero #ledger {
+    grid-row: 1;
+    margin-bottom: 26px;
+  }
+  .hero .say {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .hero .mine {
+    grid-row: 3;
+    grid-column: 1;
+  }
+}
+@media (max-width: 999px) {
+  .hero .press {
+    order: 1;
+  }
+  .hero .mine {
+    order: 2;
+  }
+}
+
+/* 손가락으로 누르는 곳은 모두 높이 44px 이상 */
+@media (pointer: coarse), (max-width: 480px) {
+  .ad input.b,
+  nav a,
+  .ph,
+  .shoot,
+  .seats button,
+  .names a,
+  .issues a,
+  .cats a,
+  .ads small a,
+  #ledger a,
+  #ledger .x,
+  .gone summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .ads li {
+    padding-bottom: 0;
+  }
+}
+@media (max-width: 700px) {
+  .bar:not([hidden]) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 3px solid var(--k);
+  }
+  .bar button {
+    border: 0;
+    background: var(--red);
+    color: #fff;
+    font-weight: 800;
+    font-size: 18px;
+    min-height: 52px;
+  }
+  .bar span:empty {
+    display: none;
+  }
+  .has-bar footer {
+    padding-bottom: 110px;
+  }
+}
+@media print {
+  .bar:not([hidden]) {
+    display: none;
+  }
+}
+
+.ad.live .shoot {
+  justify-content: center;
+}
+body:has(.ad.live) .bar {
+  visibility: hidden;
+}
+@media (max-width: 480px) {
+  .trail thead th:not(:first-child) {
+    width: 41px;
+    letter-spacing: -0.04em;
+  }
+}
+
+@media (max-width: 480px) {
+  .sent {
+    grid-template-columns: 130px 1fr;
+    gap: 14px;
+  }
+}
